@@ -28,8 +28,19 @@
       }
     ];
     # The TV's picture. nixos/test-os.sh shows it in a browser.
-    qemu.options = [ "-vnc 127.0.0.1:0" ];
+    qemu.options = [
+      "-vnc 127.0.0.1:0"
+      "-serial stdio"
+    ];
   };
+
+  # Everything that happens inside ends up in os-log.txt
+  boot.kernelParams = [ "console=ttyS0" ];
+  services.journald.extraConfig = ''
+    ForwardToConsole=yes
+    TTYPath=/dev/ttyS0
+    MaxLevelConsole=info
+  '';
 
   users.users.${settings.user}.initialPassword = "test";
 

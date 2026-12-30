@@ -19,6 +19,9 @@ echo Stopping the demo, because it uses the same address...
 docker compose -f docker-compose.dev.yml down >> os-log.txt 2>&1
 docker rm -f couchcommander-os >nul 2>&1
 
+rem Docker's Linux can often run virtual machines fast, but only once this part
+rem of it is loaded. Harmless if it is already, or if it can't.
+docker run --rm --privileged -v /lib/modules:/lib/modules:ro alpine sh -c "uname -r; grep -m1 'model name' /proc/cpuinfo; grep -owm1 -e vmx -e svm /proc/cpuinfo || echo no nested virtualization; modprobe kvm_intel || modprobe kvm_amd; ls -la /dev/kvm" >> os-log.txt 2>&1
 set "KVM="
 docker run --rm --device /dev/kvm nixos/nix true >> os-log.txt 2>&1
 if not errorlevel 1 set "KVM=--device /dev/kvm"
