@@ -44,22 +44,29 @@ Without a remote: hold Switch on the panel for 3 s to toggle auto-switching
 Off takes two presses of Power within 15 seconds.
 
 ## Decisions
-- Ubuntu 24.04 LTS desktop. Netflix is limited to 720p in Chrome on Linux.
+- NixOS 26.11, described in nixos/. Chosen over Ubuntu and Arch because every
+  update can be undone, and the whole system is in this repo. GeForce NOW is only
+  supported by NVIDIA on Ubuntu and SteamOS, but runs as a Flatpak elsewhere.
+- The screen is Sway without a desktop: one page for the browser, one for apps.
+- Firefox ESR, because it accepts our own add-on. Chrome is faster on heavy web
+  apps, but the add-on would need porting. Compare both on the real chip.
 - Couch Commander is ours: two Rust servers, hub/ for the TV and remote/ for the
   phone, plus the hub/tv-keys add-on for Firefox ESR. It replaced Glide on 2026-12-29.
   Tested in Docker against a stand-in streaming site and a simulated XIAO, not
   yet on real hardware, Wayland, or Netflix, Disney+ and the rest.
 - Decided: all streaming runs on the mini PC, no streaming stick. The cost is
-  picture quality on Linux: Disney+ has been measured at 480p and Prime Video is
-  SD only. Check how both look on the projector before changing anything.
+  picture quality on Linux: Netflix goes up to 1080p, Disney+ has been measured at
+  480p and Prime Video is SD only. No service streams 4K to desktop Linux. Check how both look on the projector before changing anything.
 - Later: the audio receiver, model unknown. The onn remote was programmed to work
   it, so it takes infrared, and the XIAO can learn its codes from the onn remote.
   The phone's volume buttons should then go to the receiver, not the mini PC.
-- Docker for Pi-hole and Home Assistant. Couch Commander runs directly on
-  Ubuntu, because it needs the screen and keyboard.
+- Idea: open Disney+ and Prime on the onn box, switching inputs, for a better
+  picture. It can be controlled over the network.
+- Jellyfin and Pi-hole are NixOS services, off until switched on in settings.nix.
+  Home Assistant can join them later.
 - GeForce NOW: 4K at 60 fps is likely but untested on this chip (Vega 3). The
-  AMD driver keeps its Vulkan video decoding off by default, so SETUP.md stage
-  2b turns it on. Test on a free account before paying for 4K.
+  AMD driver keeps its Vulkan video decoding off by default, so the setup
+  turns it on for GeForce NOW. Test on a free account before paying for 4K.
 - No service is exposed to the internet.
 
 ## Addresses
@@ -68,5 +75,5 @@ Off takes two presses of Power within 15 seconds.
 | Switch page | http://hdmi-switch.local |
 | Couch Commander remote | http://MINI-PC-IP:8800 |
 | Couch Commander hub | http://localhost:8090, on the mini PC only |
-| Pi-hole | http://MINI-PC-IP:8080/admin |
-| Home Assistant | http://MINI-PC-IP:8123 |
+| Pi-hole | http://mini-pc.local:8081/admin |
+| Jellyfin | http://mini-pc.local:8096 |

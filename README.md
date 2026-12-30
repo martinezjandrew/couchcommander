@@ -15,11 +15,11 @@ restart without the other. `shared/` holds the messages they send each other.
                             |                 |
                        presses keys      XIAO -> infrared -> HDMI switch
 
-Every merge to `main` is built on Cloudflare, and the mini PC gets it with
-`couch-update`. See [pipeline/README.md](pipeline/README.md).
+The mini PC itself is in here too: `nixos/` describes its whole system, and
+`make-usb.bat` turns that into a USB stick that installs it.
 
-Also here: firmware config for the infrared sender (`esphome/`), and Pi-hole and
-Home Assistant (`docker-compose.yml`).
+Also here: firmware config for the infrared sender (`esphome/`), a build pipeline
+on Cloudflare (`pipeline/`), and `install.sh` for running it on Ubuntu or Debian.
 
 ## Try it without any hardware
 
@@ -55,6 +55,7 @@ up on the phone by themselves:
 
     cargo test
     cargo clippy --all-targets
+    nix flake check --no-build      the mini PC's system
 
 The web pages are plain HTML, CSS and JavaScript, built into the programs. In debug
 builds they are read from disk, so a refresh is enough.
@@ -67,7 +68,7 @@ addresses are in [NOTES.md](NOTES.md).
 ## Status
 
 The demo works. Not tested yet: the real infrared sender and switch, the mini PC,
-Wayland, and the d-pad on the actual streaming sites.
+the NixOS install, and the d-pad on the actual streaming sites.
 
 ## Safety
 
