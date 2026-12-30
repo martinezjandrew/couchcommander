@@ -42,6 +42,8 @@ pub struct Page {
     host: String,
     title: String,
     editing: Option<TextBox>,
+    #[serde(default)]
+    quick: Vec<String>,
 }
 
 #[derive(Default)]
@@ -159,6 +161,11 @@ impl Hub {
             on,
             color: app.and_then(|a| a.color.clone()),
             editing: now.page.editing.clone().filter(|_| away.is_none()),
+            // The names come from websites, so within reason
+            quick: match away {
+                Some(_) => vec![],
+                None => now.page.quick.iter().take(6).map(|q| q.chars().take(40).collect()).collect(),
+            },
             apps: apps
                 .iter()
                 .map(|a| AppButton {
@@ -298,6 +305,9 @@ impl Hub {
             }
             ToHub::Text { text } => {
                 let _ = self.add_ons.send(json!({ "type": "text", "text": text }).to_string());
+            }
+            ToHub::Quick { name } => {
+                let _ = self.add_ons.send(json!({ "type": "quick", "name": name }).to_string());
             }
             ToHub::Apps { apps } => self.start(async move {
                 files::save_apps(apps)?;

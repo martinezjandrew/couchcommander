@@ -60,6 +60,8 @@ Off takes two presses of Power within 15 seconds.
 - Later: the audio receiver, model unknown. The onn remote was programmed to work
   it, so it takes infrared, and the XIAO can learn its codes from the onn remote.
   The phone's volume buttons should then go to the receiver, not the mini PC.
+- TV skins (hub/tv-keys/skins.js) still have to be checked on each real service,
+  signed in. Tested so far only on stand-in pages.
 - Idea: open Disney+ and Prime on the onn box, switching inputs, for a better
   picture. It can be controlled over the network.
 - Jellyfin and Pi-hole are NixOS services, off until switched on in settings.nix.

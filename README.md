@@ -50,6 +50,16 @@ can move and rename those, but never choose what runs. What you start with is in
 | `"input": 3` | Something on another HDMI input |
 | `"run": ["steam"]` | A program on the computer |
 
+## Make a website feel at home on the TV
+
+`hub/tv-keys/skins.js` has an entry for each streaming service: what to hide, what to
+highlight first, how big to draw it, and which buttons to put on the phone, such as
+Skip intro, Next episode or whose profile to open. Every line is optional. When a
+site changes and one stops matching, the d-pad works as on any other website.
+
+Those entries were written without access to the real sites, so expect to adjust
+them. GeForce NOW is a program rather than a website, so it has none.
+
 ## Add a device
 
 Any ESPHome box with the web server turned on can join: a XIAO aimed at the

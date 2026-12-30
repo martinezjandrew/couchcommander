@@ -2,7 +2,10 @@
    (OK) presses the highlighted one, Escape goes back.
 
    While a video fills the screen: OK plays and pauses, left and right skip,
-   up or down brings up the player's own buttons, and Back leaves. */
+   up or down brings up the player's own buttons, and Back leaves. When the
+   site offers to skip an intro, say, OK does that instead.
+
+   What a service needs on top of this is in skins.js. */
 (() => {
   const PRESSABLE = 'a[href],button,input:not([type=hidden]),select,textarea,summary,iframe,video[controls],' +
     '[role=button],[role=link],[role=menuitem],[role=menuitemradio],[role=tab],[role=option],[role=checkbox],' +
@@ -174,6 +177,8 @@
   function move(d, retried) {
     if (target && !(target.isConnected && usable(target, .5))) hideRing();
     if (!target) {
+      const start = !lastBox && firstPick();
+      if (start) return select(start);
       // Start near where the highlight last was, or left of the middle.
       const [x, y] = lastBox ? [lastBox.left + 10, lastBox.top + 10] : [innerWidth * .25, innerHeight * .45];
       const first = closest(x, y, candidates(0));
@@ -298,6 +303,7 @@
       }
       wake(video);
       if (showing) { controls = Date.now(); take(); return d ? move(d) : target ? press(target) : undefined; }
+      if (e.key === 'Enter' && offered?.isConnected && usable(offered, 0)) { take(); return press(offered); }
       if (e.key === 'Enter') { take(); return video.paused ? video.play() : video.pause(); }
       if (d[1]) { take(); controls = Date.now(); lastBox = null; return void setTimeout(() => {
         const pick = closest(innerWidth / 2, innerHeight * .92, candidates(0));
@@ -351,6 +357,72 @@
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
+  // ── skins ───────────────────────────────────────────────────────────
+  const skin = skinFor(location.hostname, location.pathname);
+  if (skin) {
+    const style = document.createElement('style');
+    // One rule each, because a browser drops a whole list over one bad entry
+    style.textContent = (skin.hide || []).map((s) => `${s}{display:none!important}`).join('\n') + (skin.css || '');
+    const put = () => (document.head || document.documentElement).append(style);
+    document.documentElement ? put() : addEventListener('DOMContentLoaded', put);
+  }
+  const find = (selector) => {
+    try {
+      return skin?.shadow ? [...everything(document)].filter((el) => el.matches(selector)) : [...document.querySelectorAll(selector)];
+    } catch { return []; }
+  };
+  function firstPick() {
+    for (const s of skin?.start || []) {
+      const el = find(s).map((x) => (x.matches(PRESSABLE) ? x : x.querySelector(PRESSABLE) || x))
+        .find((x) => { const r = usable(x, 0); return r && onScreen(r); });
+      if (el) return el;
+    }
+    return null;
+  }
+  const words = (el) => (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+
+  /* Buttons worth having on the phone right now: skipping, the next episode,
+     or whose profile to open. */
+  let quick = new Map(), told = '[]', offered = null;
+  function lookForQuick() {
+    const found = new Map(), add = (name, el) => {
+      if (el && !found.has(name) && found.size < 6 && usable(el, 0) && onScreen(el.getBoundingClientRect())) found.set(name, el);
+    };
+    for (const [name, selectors] of Object.entries(skin?.quick || {})) for (const s of selectors) for (const el of find(s)) add(name, el);
+    if (document.querySelector('video') || skin?.shadow) {
+      const { video } = player(), r = video?.getBoundingClientRect();
+      if (r && r.width * r.height > innerWidth * innerHeight * .3)
+        for (const el of find('button,[role=button],a')) {
+          const text = words(el);
+          if (text && text.length < 40) for (const [name, says] of QUICK_WORDS) if (says.test(text)) { add(name, el); break; }
+        }
+    }
+    const asks = !found.size && find('h1,h2,h3,[role=heading]').some((h) => WHO.test(words(h)) && h.checkVisibility());
+    if (asks) for (const { el } of candidates(0)) {
+      const name = words(el) || el.querySelector('img')?.alt || '';
+      if (name && name.length <= 25 && !NOT_A_PROFILE.test(name)) add(`Watch as ${name}`, el);
+    }
+    return found;
+  }
+  function refreshQuick() {
+    if (document.visibilityState !== 'visible' || off()) return;
+    quick = lookForQuick();
+    const now = JSON.stringify([...quick.keys()]);
+    if (now !== told) { told = now; tell({ type: 'quick', names: [...quick.keys()] }); }
+    // Offer it to the OK button too, the way TV apps do. Not for music controls.
+    const offer = [...quick].find(([name]) => /^(Skip|Next episode|Keep|Start)/.test(name))?.[1] || null;
+    if (offer !== offered) {
+      offered = offer;
+      if (offer && watching()) { controls = Date.now(); select(offer); }
+    }
+    // TV apps always have something highlighted
+    if (skin && window === top && !target && !lastBox && !watching() && !isText(focused()) && document.readyState === 'complete') {
+      const start = firstPick();
+      if (start) select(start);
+    }
+  }
+  setInterval(refreshQuick, 1000);
+
   let card = null;
   function showCode(code) {
     card?.remove(); card = null;
@@ -369,6 +441,7 @@
 
   browser.runtime.onMessage.addListener((m) => {
     if (m.type === 'text') fill(m.text);
+    if (m.type === 'quick') { const el = quick.get(m.name); if (el?.isConnected) press(el); }
     if (m.type === 'code') showCode(m.code);
     if (m.type === 'play') {
       const media = player().video || document.querySelector('audio');

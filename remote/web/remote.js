@@ -57,6 +57,17 @@ function draw() {
   $('#where').textContent = state.hub ? 'On the TV' : 'The hub is not running';
   $('#on').textContent = state.hub ? state.on : 'Keys still work';
   document.documentElement.style.setProperty('--c', state.color || '#4a4441');
+  const quick = state.quick || [];
+  if ($('#quick').dataset.names !== quick.join('|')) {
+    $('#quick').dataset.names = quick.join('|');
+    $('#quick').hidden = !quick.length;
+    document.body.classList.toggle('offers', !!quick.length);
+    $('#quick').replaceChildren(...quick.map((name) => {
+      const b = make('button', name);
+      b.onclick = () => { send('quick', { name }); navigator.vibrate?.(8); };
+      return b;
+    }));
+  }
   const names = JSON.stringify(state.apps);
   if ($('#apps').dataset.names !== names) {
     $('#apps').dataset.names = names;

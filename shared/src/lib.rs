@@ -22,6 +22,10 @@ pub enum ToHub {
     Input {
         n: u8,
     },
+    /// One of the buttons in State's `quick`.
+    Quick {
+        name: String,
+    },
     /// A button on one of the infrared boxes.
     Press {
         device: String,
@@ -83,6 +87,9 @@ pub struct State {
     pub color: Option<String>,
     /// The text box selected on the TV, if there is one.
     pub editing: Option<TextBox>,
+    /// Buttons for what's on right now, such as "Skip intro".
+    #[serde(default)]
+    pub quick: Vec<String>,
     pub apps: Vec<AppButton>,
     pub inputs: Vec<Input>,
     pub devices: Vec<Device>,

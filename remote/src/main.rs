@@ -86,6 +86,7 @@ enum ForHub {
     Press { device: String, button: String },
     Text { text: String },
     Apps { apps: Vec<AppEdit> },
+    Quick { name: String },
 }
 
 #[tokio::main]
@@ -246,6 +247,7 @@ impl Remote {
                 ForHub::Input { .. } => return,
                 ForHub::Press { device, button } => ToHub::Press { device, button },
                 ForHub::Apps { apps } => ToHub::Apps { apps },
+                ForHub::Quick { name } => ToHub::Quick { name },
                 ForHub::Text { text } => ToHub::Text { text: text.chars().take(2000).collect() },
             }),
             FromPhone::Hello { .. } | FromPhone::Code { .. } => {}
