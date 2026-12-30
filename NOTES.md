@@ -52,6 +52,9 @@ Off takes two presses of Power within 15 seconds.
 - Decided: all streaming runs on the mini PC, no streaming stick. The cost is
   picture quality on Linux: Disney+ has been measured at 480p and Prime Video is
   SD only. Check how both look on the projector before changing anything.
+- Later: the audio receiver, model unknown. The onn remote was programmed to work
+  it, so it takes infrared, and the XIAO can learn its codes from the onn remote.
+  The phone's volume buttons should then go to the receiver, not the mini PC.
 - Docker for Pi-hole and Home Assistant. Couch Commander runs directly on
   Ubuntu, because it needs the screen and keyboard.
 - GeForce NOW: 4K at 60 fps is likely but untested on this chip (Vega 3). The
