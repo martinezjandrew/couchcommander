@@ -44,7 +44,7 @@ Without a remote: hold Switch on the panel for 3 s to toggle auto-switching
 Off takes two presses of Power within 15 seconds.
 
 ## Decisions
-- NixOS 26.11, described in nixos/. Chosen over Ubuntu and Arch because every
+- Couch OS is our name for NixOS 26.11 as described in nixos/. Chosen over Ubuntu and Arch because every
   update can be undone, and the whole system is in this repo. GeForce NOW is only
   supported by NVIDIA on Ubuntu and SteamOS, but runs as a Flatpak elsewhere.
 - The screen is Sway without a desktop: one page for the browser, one for apps.

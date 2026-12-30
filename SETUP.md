@@ -3,7 +3,8 @@
 Do one stage at a time and stop if something fails. Indented lines are typed on
 the mini PC, over SSH unless it says otherwise.
 
-The mini PC runs NixOS. The whole system is described in `nixos/`, so the way to
+The mini PC runs Couch OS, which is NixOS set up as a media hub. The whole system
+is described in `nixos/`, so the way to
 change something is: edit the file, commit and push. The mini PC picks it up that
 night, or right away with `sudo couch-update`.
 

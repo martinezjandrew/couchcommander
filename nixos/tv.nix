@@ -96,7 +96,7 @@ in
         user = settings.user;
         command = lib.getExe tv-session;
       };
-      default_session.command = "${lib.getExe pkgs.tuigreet} --cmd ${lib.getExe tv-session}";
+      default_session.command = "${lib.getExe pkgs.tuigreet} --greeting 'Couch OS' --cmd ${lib.getExe tv-session}";
     };
   };
 

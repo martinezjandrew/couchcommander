@@ -1,4 +1,4 @@
-# The USB stick that installs the mini PC
+# The USB stick that installs Couch OS
 {
   lib,
   pkgs,
@@ -30,6 +30,7 @@ in
   imports = [ "${modulesPath}/installer/cd-dvd/installation-cd-minimal.nix" ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
+  system.nixos.distroName = "Couch OS installer";
   isoImage.storeContents = [ system ];
   isoImage.squashfsCompression = "zstd -Xcompression-level 6";
   image.baseName = lib.mkForce "couchcommander-usb";

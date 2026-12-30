@@ -1,5 +1,5 @@
 {
-  description = "Couch Commander, and the mini PC it runs on";
+  description = "Couch Commander, and Couch OS, which runs it";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 

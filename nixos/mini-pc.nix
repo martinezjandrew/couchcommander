@@ -1,4 +1,5 @@
-# The computer itself: disk, startup, network, sign-in
+# Couch OS: NixOS set up as a media hub. This file is the computer itself: disk,
+# startup, network, sign-in.
 {
   lib,
   pkgs,
@@ -7,6 +8,7 @@
 }:
 {
   system.stateVersion = "26.11"; # Leave this, also after upgrades
+  system.nixos.distroName = "Couch OS"; # Shown in the startup menu
   nixpkgs.hostPlatform = "x86_64-linux";
 
   # The USB stick makes these two partitions

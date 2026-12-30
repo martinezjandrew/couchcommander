@@ -15,8 +15,10 @@ restart without the other. `shared/` holds the messages they send each other.
                             |                 |
                        presses keys      XIAO -> infrared -> HDMI switch
 
-The mini PC itself is in here too: `nixos/` describes its whole system, and
-`make-usb.bat` turns that into a USB stick that installs it.
+**Couch OS** is what the mini PC runs: NixOS set up as a media hub, described in
+`nixos/`. It starts straight into Couch Commander, updates itself at night, and
+goes back to the last good version if an update breaks something. `test-os.bat`
+tries it in a virtual machine, and `make-usb.bat` makes a USB stick to install it.
 
 Also here: firmware config for the infrared sender (`esphome/`), a build pipeline
 on Cloudflare (`pipeline/`), and `install.sh` for running it on Ubuntu or Debian.

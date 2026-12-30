@@ -1,6 +1,6 @@
 # Installs the mini PC. Starts by itself when you boot from the USB stick.
 clear
-echo "Couch Commander installer"
+echo "Couch OS installer"
 echo
 [ -d /sys/firmware/efi ] || {
   echo "This computer started in the old BIOS mode. Switch it to UEFI and try again."
