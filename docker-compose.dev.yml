@@ -24,6 +24,7 @@ services:
       TZ: America/Chicago
     volumes:
       - couch-dev:/home/demo/.config/couchcommander   # apps changed on the phone
+      - browser-dev:/home/demo/.config/mozilla       # sign-ins, until "down -v"
     shm_size: 1gb               # Firefox needs more than Docker's default
 
   homeassistant:            # http://localhost:8123
@@ -57,5 +58,6 @@ services:
 
 volumes:
   couch-dev:
+  browser-dev:
   ha-dev:
   pihole-dev:

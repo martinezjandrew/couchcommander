@@ -29,7 +29,7 @@ RUN sed -i 's/\r$//' install.sh demo/start.sh \
     && useradd -m demo
 USER demo
 ENV HOME=/home/demo COUCH_HUB_HOST=0.0.0.0
-# Belongs to this user, so the volume for it does too
-RUN mkdir -p /home/demo/.config/couchcommander
+# These belong to this user, so the volumes for them do too
+RUN mkdir -p /home/demo/.config/couchcommander /home/demo/.config/mozilla
 EXPOSE 6080 8090 8800 8766
 CMD ["sh", "demo/start.sh"]
