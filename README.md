@@ -1,6 +1,19 @@
+<p align="center"><img src="assets/logo.svg" width="220" alt="A red couch in a general's hat"></p>
+
 # Couch Commander
 
 A home theater you run from your phone. No mouse, no pile of remotes.
+
+| | |
+|---|---|
+| [hub](hub/README.md) | The TV: home screen, apps, HDMI inputs |
+| [hub/tv-keys](hub/tv-keys/README.md) | Firefox add-on that makes websites work with a d-pad |
+| [remote](remote/README.md) | The phone: the remote, pairing, key presses |
+| [shared](shared/README.md) | Messages between those two |
+| [nixos](nixos/README.md) | Couch OS, the system the mini PC runs |
+| [esphome](esphome/README.md) | Firmware for the infrared sender |
+| [demo](demo/README.md) | A pretend living room, to try it without hardware |
+| [pipeline](pipeline/README.md) | Builds on Cloudflare |
 
 - **Hub** (`hub/`): everything about the TV. The home screen, opening apps,
   switching HDMI inputs, and `tv-keys`, a Firefox ESR add-on that lets a d-pad
@@ -73,6 +86,10 @@ up on the phone by themselves:
     cargo test
     cargo clippy --all-targets
     nix flake check --no-build      the mini PC's system
+
+Commit messages start with what they are: `feat:`, `fix:`, `docs:`, `refactor:`,
+`test:` or `chore:`, with the project in brackets if it's about one, as in
+`fix(tv-keys): stay in the row`.
 
 The web pages are plain HTML, CSS and JavaScript, built into the programs. In debug
 builds they are read from disk, so a refresh is enough.
