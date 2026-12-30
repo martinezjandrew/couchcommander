@@ -31,6 +31,10 @@ pub enum ToHub {
     Text {
         text: String,
     },
+    /// What the home screen should show, in this order.
+    Apps {
+        apps: Vec<AppEdit>,
+    },
     /// Where phones find the remote, and whether any phone is paired yet.
     Remote {
         url: String,
@@ -40,6 +44,18 @@ pub enum ToHub {
     Code {
         code: Option<String>,
     },
+}
+
+/// A tile as a phone wants it. It can't name a program to run: a tile that had
+/// one before keeps it, which the hub sees by its old name.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct AppEdit {
+    /// What it was called, if it isn't new.
+    pub was: Option<String>,
+    pub name: String,
+    pub color: Option<String>,
+    pub url: Option<String>,
+    pub input: Option<u8>,
 }
 
 /// The hub tells the remote things. Phones get State and Notice as they are.
@@ -84,6 +100,7 @@ pub struct TextBox {
 pub struct AppButton {
     pub name: String,
     pub color: Option<String>,
+    pub url: Option<String>,
     pub input: Option<u8>,
 }
 

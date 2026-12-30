@@ -112,9 +112,9 @@ for a few days. Then set it as the DNS server in the router. If the internet sto
 working, set the router back to automatic. Never forward port 53.
 
 ## Day to day
-- **Change the apps:** edit `hub/apps.json`, commit, push, `sudo couch-update`.
-  To try something first: put a copy at ~/.config/couchcommander/apps.json, which
-  is used instead, and press Home on the phone.
+- **Change the apps:** on the phone, scroll the row of apps to the end and tap Edit.
+  They are kept on the mini PC, in ~/.config/couchcommander/apps.json, and updates
+  leave them alone.
 - **Updates:** every night at 5:00, by themselves: whatever is new on `main`, plus
   NixOS fixes. It only restarts when there was something new, and skips the night
   if something is playing. To do it now: `sudo couch-update`.

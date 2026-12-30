@@ -63,6 +63,32 @@ header div{min-width:0}
 #devices button{min-height:48px;padding:4px 10px;font-size:15px;line-height:1.15;background:none;box-shadow:inset 0 0 0 1.5px #45403d;touch-action:pan-y}
 #done{background:var(--key2)}
 
+#editapps{background:none!important;box-shadow:inset 0 0 0 1.5px #45403d;color:var(--dim);min-width:72px!important}
+.full{inset:0;border-radius:0;box-shadow:none;background:#000;overflow-y:auto;overscroll-behavior:contain;padding-top:calc(env(safe-area-inset-top) + 18px);align-content:start}
+.full>*{display:grid;gap:10px;max-width:480px;width:100%;margin:auto}
+.full button{touch-action:pan-y}
+.full .main{background:var(--text);color:#000;font-weight:700}
+#list{list-style:none;padding:0;display:grid;gap:8px}
+#list li{display:grid;grid-template-columns:1fr 52px 52px;gap:6px}
+#list li button:first-child,#catalog button{background:var(--app);justify-content:flex-start;text-align:left;font-weight:700;font-stretch:80%;min-width:0}
+#list button:disabled{opacity:.25}
+#list i{width:12px;height:12px;border:solid var(--text);border-width:3px 3px 0 0;border-radius:2px;transform:translateY(3px) rotate(-45deg)}
+#list .dn i{transform:translateY(-3px) rotate(135deg)}
+#catalog{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.full form,.full label,.full legend{color:var(--dim);font-size:15px}
+.full form button,.full form h1{color:var(--text);font-size:17px}
+.full form h1{font-size:30px}
+.full form .main{color:#000}
+.full form input{width:100%;height:52px;padding:0 14px;background:var(--key2);color:var(--text);font-size:17px;-webkit-user-select:text;user-select:text}
+.full fieldset{border:0;padding:0;min-width:0}
+#siterow label,.full legend{display:block;margin-bottom:8px}
+#colors,#appinput{display:flex;flex-wrap:wrap;gap:8px}
+#colors button,#appinput button{width:52px;padding:0}
+#colors [aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}
+#appinput [aria-pressed=true]{background:var(--text);color:#000}
+#removeapp{color:#ffb4a6!important}
+#appwrong{color:#ffb4a6;min-height:22px}
+
 #pair label,#waiting{color:var(--dim)}
 #code{width:210px;height:84px;text-align:center;background:var(--key2);font-size:50px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.16em;padding-left:.16em;-webkit-user-select:text;user-select:text}
 #wrong{min-height:24px;color:#ffb4a6}

@@ -25,6 +25,7 @@ function connect() {
   hub.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === 'notice') say(m.text, m.bad, 8000);
+    if (m.type === 'apps') load();        // someone changed them on a phone
     if (m.type === 'remote') {            // no phone yet: show where to get the remote
       $('#scan').hidden = m.paired;
       $('#qr').src = `/qr.svg?${encodeURIComponent(m.url)}`;
@@ -42,6 +43,7 @@ function open(app) {
 }
 
 function draw() {
+  tiles.replaceChildren();
   apps.forEach((app, i) => {
     const web = /^https?:\/\//.test(app.url || '');
     const el = document.createElement(web ? 'a' : 'button');
@@ -92,7 +94,10 @@ addEventListener('mousemove', (e) => { if (e.movementX || e.movementY) document.
 /* A page brought back by the browser's Back button can lose its focus. */
 addEventListener('pageshow', () => { if (apps.length && !tiles.contains(document.activeElement)) tiles.firstElementChild.focus(); });
 
-fetch('/data').then((r) => r.json()).then((c) => {
-  if (c.error) return say(c.error, true);
-  apps = c.apps; draw();
-}).catch(() => say('The hub is not running', true));
+function load() {
+  fetch('/data').then((r) => r.json()).then((c) => {
+    if (c.error) return say(c.error, true);
+    apps = c.apps; draw();
+  }).catch(() => say('The hub is not running', true));
+}
+load();

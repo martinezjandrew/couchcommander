@@ -27,7 +27,7 @@ use axum::{
 use rust_embed::RustEmbed;
 use serde::Deserialize;
 use serde_json::json;
-use shared::ToHub;
+use shared::{AppEdit, ToHub};
 use tokio::sync::broadcast::error::RecvError;
 
 use hub_link::HubLink;
@@ -85,6 +85,7 @@ enum ForHub {
     Input { n: u8 },
     Press { device: String, button: String },
     Text { text: String },
+    Apps { apps: Vec<AppEdit> },
 }
 
 #[tokio::main]
@@ -128,7 +129,7 @@ async fn phone_socket(
     if origin != format!("http://{}", shared::header(&headers, "host")) {
         return StatusCode::FORBIDDEN.into_response(); // some other website, not our remote
     }
-    ws.max_message_size(16 * 1024).on_upgrade(async move |mut socket| {
+    ws.max_message_size(64 * 1024).on_upgrade(async move |mut socket| {
         if remote.let_in(&mut socket).await {
             remote.serve(socket).await;
         }
@@ -244,6 +245,7 @@ impl Remote {
                 ForHub::Input { n } if (1..=5).contains(&n) => ToHub::Input { n },
                 ForHub::Input { .. } => return,
                 ForHub::Press { device, button } => ToHub::Press { device, button },
+                ForHub::Apps { apps } => ToHub::Apps { apps },
                 ForHub::Text { text } => ToHub::Text { text: text.chars().take(2000).collect() },
             }),
             FromPhone::Hello { .. } | FromPhone::Code { .. } => {}
@@ -265,5 +267,12 @@ mod tests {
         assert!(matches!(parse(r#"{"type":"key","key":"up"}"#), Ok(FromPhone::Key { .. })));
         assert!(parse(r#"{"type":"remote","url":"http://evil","paired":true}"#).is_err());
         assert!(parse(r#"{"type":"home"}"#).is_err());
+        // A program to run is not something a phone can ask for
+        let Ok(FromPhone::ForHub(ForHub::Apps { apps })) =
+            parse(r#"{"type":"apps","apps":[{"name":"X","run":["rm"]}]}"#)
+        else {
+            panic!()
+        };
+        assert_eq!(apps, [AppEdit { name: "X".into(), ..AppEdit::default() }]);
     }
 }

@@ -1,0 +1,20 @@
+[
+  { "name": "Netflix", "color": "#9c1019", "url": "https://www.netflix.com/browse" },
+  { "name": "YouTube", "color": "#c2281f", "url": "https://www.youtube.com" },
+  { "name": "Disney+", "color": "#143a86", "url": "https://www.disneyplus.com/home" },
+  { "name": "Hulu", "color": "#11703f", "url": "https://www.hulu.com" },
+  { "name": "HBO Max", "color": "#4a2d8f", "url": "https://play.hbomax.com" },
+  { "name": "Prime Video", "color": "#0a6794", "url": "https://www.amazon.com/gp/video/storefront" },
+  { "name": "Apple TV", "color": "#3a3a3a", "url": "https://tv.apple.com" },
+  { "name": "Paramount+", "color": "#0b4fc2", "url": "https://www.paramountplus.com" },
+  { "name": "Peacock", "color": "#6b5a10", "url": "https://www.peacocktv.com" },
+  { "name": "YouTube TV", "color": "#a8231b", "url": "https://tv.youtube.com" },
+  { "name": "Twitch", "color": "#5b3a9e", "url": "https://www.twitch.tv" },
+  { "name": "Crunchyroll", "color": "#b04a0c", "url": "https://www.crunchyroll.com" },
+  { "name": "Tubi", "color": "#5c1f8a", "url": "https://tubitv.com" },
+  { "name": "Pluto TV", "color": "#34346e", "url": "https://pluto.tv" },
+  { "name": "Plex", "color": "#7d5c06", "url": "https://app.plex.tv/desktop" },
+  { "name": "Spotify", "color": "#1b7440", "url": "https://open.spotify.com" },
+  { "name": "YouTube Music", "color": "#7f1532", "url": "https://music.youtube.com" },
+  { "name": "GeForce NOW", "color": "#4c7300", "starter": true }
+]

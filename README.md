@@ -35,8 +35,13 @@ the TV shows.
 
 ## Add an app
 
-Add a line to `hub/apps.json` in the demo, or `~/.config/couchcommander/apps.json`
-once installed. It shows up on the TV and the phone:
+On the phone: scroll the row of apps to the end and tap **Edit**. Pick a service,
+type any web address, or add something on another HDMI input. The TV shows it right
+away.
+
+By hand, in `~/.config/couchcommander/apps.json`, you can also add a program. Phones
+can move and rename those, but never choose what runs. What you start with is in
+`hub/apps.json`, and what phones offer in `remote/web/catalog.json`.
 
     { "name": "Twitch", "color": "#5b3a9e", "url": "https://www.twitch.tv" }
 

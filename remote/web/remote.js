@@ -36,8 +36,15 @@ const on = {
   wrong(m) { $('#wrong').textContent = m.text; $('#code').value = ''; $('#code').focus(); },
   token(m) { saved.token = m.token; $('#wrong').textContent = ''; $('#code').blur(); },
   welcome() { view('remote'); },
-  notice(m) { toast(m.text, m.bad); },
-  state(m) { state = m; draw(); },
+  notice(m) {
+    const inForm = saving && m.bad && !$('[data-pane=app]').hidden;
+    if (m.bad) saving = false;
+    if (inForm) $('#appwrong').textContent = m.text; else toast(m.text, m.bad);
+  },
+  state(m) {
+    state = m; draw();
+    if (saving) { saving = false; pane('list'); }
+  },
 };
 $('#code').oninput = (e) => {
   e.target.value = e.target.value.replace(/\D/g, '');
@@ -59,7 +66,8 @@ function draw() {
       b.style.setProperty('--app', a.color || '#3a3a3a');
       b.onclick = () => { send('open', { app: a.name }); toast(`${a.input ? 'Switching to' : 'Opening'} ${a.name}`); };
       return b;
-    }));
+    }), $('#apps').edit ??= Object.assign(make('button', 'Edit'), { id: 'editapps', onclick: () => { pane('list'); $('#edit').hidden = false; } }));
+    if (!$('#edit').hidden) drawList();
   }
   all('#apps button').forEach((b) => b.classList.toggle('on', b.textContent === state.on));
   $('#more').hidden = !state.inputs.length && !state.devices.length;
@@ -198,6 +206,103 @@ pad.onpointerup = pad.onpointercancel = (e) => {
   if (!fingers.size && e.type === 'pointerup' && moved < 10 && Date.now() - since < 350)
     send('click', { button: most > 1 ? 'right' : 'left' });
 };
+
+// ── editing apps ──
+// The hub gets the whole list each time, checks it and sends it back. `was` is
+// how it knows which tile is which after a rename.
+const COLORS = {
+  Red: '#9c1019', Orange: '#9a5210', Gold: '#6b5a10', Green: '#1b7440',
+  Teal: '#0a6794', Blue: '#143a86', Purple: '#4a2d8f', Gray: '#3a3a3a',
+};
+let saving = false, chosen = {}, catalog = [];
+const current = () => state.apps.map((a) => ({ was: a.name, name: a.name, color: a.color, url: a.url, input: a.input }));
+function save(apps) { saving = true; send('apps', { apps }); }
+function pane(name) {
+  all('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== name; });
+  $('#appwrong').textContent = '';
+  $('#edit').scrollTop = 0;
+  if (name === 'list') drawList();
+  if (name === 'add') drawCatalog();
+}
+function drawList() {
+  $('#list').replaceChildren(...state.apps.map((a, i) => {
+    const row = make('li'), name = make('button', a.name);
+    name.style.setProperty('--app', a.color || '#3a3a3a');
+    name.setAttribute('aria-label', `Change ${a.name}`);
+    name.onclick = () => showApp({ ...current()[i] });
+    const mover = (label, by) => {
+      const b = make('button');
+      b.className = by < 0 ? 'up' : 'dn';
+      b.append(make('i'));
+      b.setAttribute('aria-label', `Move ${a.name} ${label}`);
+      b.disabled = !state.apps[i + by];
+      b.onclick = () => {
+        const apps = current();
+        [apps[i], apps[i + by]] = [apps[i + by], apps[i]];
+        send('apps', { apps });
+      };
+      return b;
+    };
+    row.append(name, mover('up', -1), mover('down', 1));
+    return row;
+  }));
+}
+async function drawCatalog() {
+  if (!catalog.length) catalog = await fetch('/web/catalog.json').then((r) => r.json()).catch(() => []);
+  const have = state.apps.map((a) => a.name.toLowerCase());
+  $('#catalog').replaceChildren(...catalog.filter((a) => !have.includes(a.name.toLowerCase())).map((a) => {
+    const b = make('button', a.name);
+    b.style.setProperty('--app', a.color);
+    b.onclick = () => { save([...current(), { ...a, was: a.starter ? a.name : null }]); toast(`Added ${a.name}`); };
+    return b;
+  }));
+  $('#addinput').hidden = !state.inputs.length;
+}
+// A row of buttons to pick one from
+function choices(box, options, picked, pick) {
+  box.replaceChildren(...options.map(({ value, label, color }) => {
+    const b = make('button', color ? '' : label);
+    b.type = 'button';
+    if (color) { b.style.background = color; b.setAttribute('aria-label', label); }
+    b.setAttribute('aria-pressed', value === picked);
+    b.onclick = () => { pick(value); choices(box, options, value, pick); };
+    return b;
+  }));
+}
+function showApp(app) {
+  chosen = app;
+  const isInput = app.input != null, isSite = !isInput && app.url != null;
+  pane('app');
+  $('#apphead').textContent = app.was ? app.was : isInput ? 'Add an input' : 'Add a website';
+  $('#appname').value = app.name;
+  $('#appurl').value = app.url || '';
+  $('#appurl').required = isSite;
+  $('#siterow').hidden = !isSite;
+  $('#inputrow').hidden = !isInput;
+  $('#removeapp').hidden = !app.was;
+  const inputs = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n}` }));
+  choices($('#appinput'), inputs, app.input, (n) => { chosen.input = n; });
+  const colors = Object.entries(COLORS).map(([label, color]) => ({ value: color, label, color }));
+  if (app.color && !Object.values(COLORS).includes(app.color)) colors.unshift({ value: app.color, label: 'Its own color', color: app.color });
+  choices($('#colors'), colors, app.color, (c) => { chosen.color = c; });
+}
+$('[data-pane=app]').onsubmit = (e) => {
+  e.preventDefault();
+  $('#appwrong').textContent = '';
+  const app = { ...chosen, name: $('#appname').value };
+  if (app.url != null) app.url = $('#appurl').value;
+  document.activeElement?.blur();
+  const apps = current();
+  save(app.was ? apps.map((a) => (a.was === app.was ? app : a)) : [...apps, app]);
+};
+$('#removeapp').onclick = () => {
+  save(current().filter((a) => a.was !== chosen.was));
+};
+$('#addapp').onclick = () => pane('add');
+$('#addsite').onclick = () => showApp({ was: null, name: '', color: '#3a3a3a', url: '' });
+$('#addinput').onclick = () => showApp({ was: null, name: '', color: '#9a5210', input: 2 });
+all('[data-to]').forEach((b) => { b.onclick = () => pane(b.dataset.to); });
+all('[data-shut]').forEach((b) => { b.onclick = () => { $('#edit').hidden = true; }; });
 
 // ── inputs ──
 $('#more').onclick = () => { $('#inputs').hidden = false; };

@@ -161,7 +161,12 @@ impl Hub {
             editing: now.page.editing.clone().filter(|_| away.is_none()),
             apps: apps
                 .iter()
-                .map(|a| AppButton { name: a.name.clone(), color: a.color.clone(), input: a.input })
+                .map(|a| AppButton {
+                    name: a.name.clone(),
+                    color: a.color.clone(),
+                    url: a.url.clone(),
+                    input: a.input,
+                })
                 .collect(),
             inputs: match switch {
                 Some(_) => {
@@ -294,6 +299,12 @@ impl Hub {
             ToHub::Text { text } => {
                 let _ = self.add_ons.send(json!({ "type": "text", "text": text }).to_string());
             }
+            ToHub::Apps { apps } => self.start(async move {
+                files::save_apps(apps)?;
+                hub.share_state();
+                let _ = hub.screens.send(json!({ "type": "apps" }).to_string());
+                Ok(())
+            }),
             ToHub::Remote { url, paired } => {
                 self.now().remote = Some((url, paired));
                 let _ = self.screens.send(self.invitation());

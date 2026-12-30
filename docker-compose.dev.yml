@@ -23,7 +23,7 @@ services:
       COUCH_URL: ${COUCH_URL:-}   # start-demo.bat fills this in for the QR code
       TZ: America/Chicago
     volumes:
-      - ./hub:/app/hub:ro         # edit apps.json without a rebuild
+      - couch-dev:/home/demo/.config/couchcommander   # apps changed on the phone
     shm_size: 1gb               # Firefox needs more than Docker's default
 
   homeassistant:            # http://localhost:8123
@@ -56,5 +56,6 @@ services:
       - ./esphome:/config
 
 volumes:
+  couch-dev:
   ha-dev:
   pihole-dev:

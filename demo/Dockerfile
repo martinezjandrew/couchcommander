@@ -28,6 +28,8 @@ RUN sed -i 's/\r$//' install.sh demo/start.sh \
     && mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix \
     && useradd -m demo
 USER demo
-ENV HOME=/home/demo COUCH_HUB_HOST=0.0.0.0 COUCH_APPS=/app/hub/apps.json
+ENV HOME=/home/demo COUCH_HUB_HOST=0.0.0.0
+# Belongs to this user, so the volume for it does too
+RUN mkdir -p /home/demo/.config/couchcommander
 EXPOSE 6080 8090 8800 8766
 CMD ["sh", "demo/start.sh"]

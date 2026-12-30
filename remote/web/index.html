@@ -64,6 +64,35 @@
   <button id="done">Done</button>
 </section>
 
+<section id="edit" class="sheet full" hidden aria-label="Edit apps">
+  <div data-pane="list">
+    <h1>Your apps</h1>
+    <ul id="list"></ul>
+    <button id="addapp" class="main">Add an app</button>
+    <button data-shut>Done</button>
+  </div>
+  <div data-pane="add" hidden>
+    <h1>Add an app</h1>
+    <div id="catalog"></div>
+    <button id="addsite">Any website</button>
+    <button id="addinput">Something on another HDMI input</button>
+    <button data-to="list">Back</button>
+  </div>
+  <form data-pane="app" hidden>
+    <h1 id="apphead"></h1>
+    <label for="appname">Name</label>
+    <input id="appname" maxlength="30" required autocomplete="off" enterkeyhint="done">
+    <div id="siterow"><label for="appurl">Web address</label>
+    <input id="appurl" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="twitch.tv" enterkeyhint="done"></div>
+    <fieldset id="inputrow"><legend>HDMI input</legend><div id="appinput"></div></fieldset>
+    <fieldset><legend>Color</legend><div id="colors"></div></fieldset>
+    <p id="appwrong" role="alert"></p>
+    <button class="main">Save</button>
+    <button type="button" id="removeapp">Remove</button>
+    <button type="button" data-to="list">Cancel</button>
+  </form>
+</section>
+
 <section id="pair">
   <h1>Look at the TV</h1>
   <label for="code">Type the 4 digits it's showing.</label>
