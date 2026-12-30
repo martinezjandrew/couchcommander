@@ -33,7 +33,7 @@ in
   system.nixos.distroName = "Couch OS installer";
   isoImage.storeContents = [ system ];
   isoImage.squashfsCompression = "zstd -Xcompression-level 6";
-  image.baseName = lib.mkForce "couchcommander-usb";
+  image.baseName = lib.mkForce "couch-os";
   # The stick carries what it needs, so it doesn't have to hold back on this
   boot.supportedFilesystems.zfs = lib.mkForce false;
 

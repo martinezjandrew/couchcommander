@@ -8,7 +8,7 @@ infrared to the HDMI switch, and later the projector. It runs
    passwords. That file never goes on GitHub.
 2. Plug the XIAO in by USB and run `esphome run hdmi-switch.yaml`.
 3. Open http://hdmi-switch.local (user: admin) and try a button.
-4. Tell the hub about it, as in `hub/config-example.json`.
+4. Tell the hub about it, as in `apps/hub/config-example.json`.
 
 Every button in the file shows up on the phone by itself. Infrared needs a clear line
 of sight, and works one way: nothing confirms that the switch heard it.

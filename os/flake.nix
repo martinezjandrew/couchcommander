@@ -8,21 +8,21 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      couch = pkgs.callPackage ./nixos/package.nix { };
-      settings = import ./nixos/settings.nix;
+      couch = pkgs.callPackage ./package.nix { };
+      settings = import ./settings.nix;
       # A number that goes up with every commit, so Firefox notices a new add-on
       build = toString ((self.lastModified or 0) / 60);
 
       miniPc = nixpkgs.lib.nixosSystem {
         specialArgs = { inherit couch settings build; };
         modules = [
-          ./nixos/mini-pc.nix
-          ./nixos/tv.nix
-          ./nixos/updates.nix
-          ./nixos/extras.nix
+          ./mini-pc.nix
+          ./tv.nix
+          ./updates.nix
+          ./extras.nix
         ];
       };
-      testVm = miniPc.extendModules { modules = [ ./nixos/test-vm.nix ]; };
+      testVm = miniPc.extendModules { modules = [ ./test-vm.nix ]; };
     in
     {
       nixosConfigurations.mini-pc = miniPc;
@@ -31,7 +31,7 @@
       # needs no internet.
       nixosConfigurations.usb = nixpkgs.lib.nixosSystem {
         specialArgs = { inherit settings miniPc; };
-        modules = [ ./nixos/usb.nix ];
+        modules = [ ./usb.nix ];
       };
 
       packages.${system} = {

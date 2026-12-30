@@ -7,10 +7,10 @@ timeout 12m sh -ec '
   git init -q .
   git fetch -q --depth 1 "$REPO" "$COMMIT"
   git checkout -q FETCH_HEAD
-  sh build.sh
+  sh pipeline/build.sh
 ' > /tmp/log.txt 2>&1 || CODE=$?
 if [ $CODE = 0 ]; then
-  curl -fsS --retry 3 -T target/couchcommander.tar.gz "http://storage.internal/couchcommander.tar.gz" >> /tmp/log.txt 2>&1 || CODE=$?
+  curl -fsS --retry 3 -T apps/target/couchcommander.tar.gz "http://storage.internal/couchcommander.tar.gz" >> /tmp/log.txt 2>&1 || CODE=$?
 fi
 tail -n 40 /tmp/log.txt
 curl -fsS --retry 3 -T /tmp/log.txt "http://storage.internal/log.txt"

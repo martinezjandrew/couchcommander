@@ -163,7 +163,9 @@ impl Keys {
                     Some(Box::new(xtest))
                 }
                 Err(x11) => {
-                    eprintln!("remote: can't press keys. Did install.sh run, and have you restarted since?");
+                    eprintln!(
+                        "remote: can't press keys. Is this account in the group that owns /dev/uinput?"
+                    );
                     eprintln!("remote: virtual keyboard: {uinput:#}; X11: {x11:#}");
                     None
                 }

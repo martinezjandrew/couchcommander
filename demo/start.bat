@@ -3,7 +3,7 @@ rem Starts the Couch Commander demo in Docker, then shows the address for your p
 title Couch Commander demo
 cd /d "%~dp0"
 set "PATH=%PATH%;%ProgramFiles%\Docker\Docker\resources\bin"
-set "DC=docker compose -f docker-compose.dev.yml"
+set "DC=docker compose -f compose.yml"
 echo Started %date% %time% in %cd% > demo-log.txt
 
 docker info >nul 2>&1
@@ -67,7 +67,7 @@ echo       http://%IP%:8800
 echo.
 echo   The pretend living room is opening on this laptop.
 echo   The home screen by itself: http://localhost:8090
-echo   To stop it, double-click stop-demo.bat
+echo   To stop it, double-click stop.bat
 echo ============================================================
 timeout /t 3 /nobreak >nul
 start "" http://localhost:8766

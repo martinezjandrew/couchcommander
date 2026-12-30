@@ -1,0 +1,27 @@
+# The demo, for a laptop with Docker Desktop. See README.md in this folder.
+#
+#   docker compose -f demo/compose.yml up -d --build
+#   docker compose -f demo/compose.yml down        (add -v to forget apps and sign-ins)
+name: homelab-dev               # an old name, kept so saved apps and sign-ins stay
+
+services:
+  demo:
+    build:
+      context: ..
+      dockerfile: demo/Dockerfile
+    ports:
+      - "8800:8800"             # the remote, open to your home network
+      - "127.0.0.1:8766:8766"   # the rest is for this laptop only
+      - "127.0.0.1:8090:8090"
+      - "127.0.0.1:6080:6080"
+    environment:
+      COUCH_URL: ${COUCH_URL:-}   # start.bat fills this in for the QR code
+      TZ: America/Chicago
+    volumes:
+      - couch-dev:/home/demo/.config/couchcommander   # apps changed on the phone
+      - browser-dev:/home/demo/.config/mozilla        # sign-ins
+    shm_size: 1gb               # Firefox needs more than Docker's default
+
+volumes:
+  couch-dev:
+  browser-dev:

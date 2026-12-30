@@ -6,41 +6,32 @@ A home theater you run from your phone. No mouse, no pile of remotes.
 
 | | |
 |---|---|
-| [hub](hub/README.md) | The TV: home screen, apps, HDMI inputs |
-| [hub/tv-keys](hub/tv-keys/README.md) | Firefox add-on that makes websites work with a d-pad |
-| [remote](remote/README.md) | The phone: the remote, pairing, key presses |
-| [shared](shared/README.md) | Messages between those two |
-| [nixos](nixos/README.md) | Couch OS, the system the mini PC runs |
+| [hub](apps/hub/README.md) | The TV: home screen, apps, HDMI inputs |
+| [tv-keys](apps/hub/tv-keys/README.md) | Firefox add-on that makes websites work with a d-pad |
+| [remote](apps/remote/README.md) | The phone: the remote, pairing, key presses |
+| [shared](apps/shared/README.md) | Messages between those two |
+| [os](os/README.md) | Couch OS, the system the mini PC runs |
 | [esphome](esphome/README.md) | Firmware for the infrared sender |
 | [demo](demo/README.md) | A pretend living room, to try it without hardware |
 | [pipeline](pipeline/README.md) | Builds on Cloudflare |
 
-- **Hub** (`hub/`): everything about the TV. The home screen, opening apps,
-  switching HDMI inputs, and `tv-keys`, a Firefox ESR add-on that lets a d-pad
-  drive ordinary websites.
-- **Remote** (`remote/`): everything about the phone. The remote itself, pairing,
-  and pressing keys on the computer.
-
-They are two small Rust servers that talk over one local connection, so either can
-restart without the other. `shared/` holds the messages they send each other.
+The hub and the remote are two small Rust servers that talk over one local
+connection, so either can restart without the other.
 
     phone  --Wi-Fi-->  remote :8800  -->  hub :8090  -->  Firefox on the TV
                             |                 |
                        presses keys      XIAO -> infrared -> HDMI switch
 
 **Couch OS** is what the mini PC runs: NixOS set up as a media hub, described in
-`nixos/`. It starts straight into Couch Commander, updates itself at night, and
-goes back to the last good version if an update breaks something. `test-os.bat`
+`os/`. It starts straight into Couch Commander, updates itself at night, and
+goes back to the last good version if an update breaks something. `test.bat`
 tries it in a virtual machine, and `make-usb.bat` makes a USB stick to install it.
-
-Also here: firmware config for the infrared sender (`esphome/`), a build pipeline
-on Cloudflare (`pipeline/`), and `install.sh` for running it on Ubuntu or Debian.
 
 ## Try it without any hardware
 
-Needs Docker Desktop. On Windows, double-click `start-demo.bat`. Anywhere else:
+Needs Docker Desktop. On Windows, double-click `start.bat` in `demo/`. Anywhere else:
 
-    docker compose -f docker-compose.dev.yml up -d --build demo
+    docker compose -f demo/compose.yml up -d --build
 
 Open http://localhost:8766 for a pretend living room. Open
 http://YOUR-COMPUTER-IP:8800 on a phone on the same Wi-Fi, and type the 4 digits
@@ -54,7 +45,7 @@ away.
 
 By hand, in `~/.config/couchcommander/apps.json`, you can also add a program. Phones
 can move and rename those, but never choose what runs. What you start with is in
-`hub/apps.json`, and what phones offer in `remote/web/catalog.json`.
+`apps/hub/apps.json`, and what phones offer in `apps/remote/web/catalog.json`.
 
     { "name": "Twitch", "color": "#5b3a9e", "url": "https://www.twitch.tv" }
 
@@ -65,7 +56,7 @@ can move and rename those, but never choose what runs. What you start with is in
 
 ## Make a website feel at home on the TV
 
-`hub/tv-keys/skins.js` has an entry for each streaming service: what to hide, what to
+`apps/hub/tv-keys/skins.js` has an entry for each streaming service: what to hide, what to
 highlight first, how big to draw it, and which buttons to put on the phone, such as
 Skip intro, Next episode or whose profile to open. Every line is optional. When a
 site changes and one stops matching, the d-pad works as on any other website.
@@ -83,9 +74,8 @@ up on the phone by themselves:
 
 ## Work on it
 
-    cargo test
-    cargo clippy --all-targets
-    nix flake check --no-build      the mini PC's system
+    cd apps && cargo test && cargo clippy --all-targets
+    cd os && nix flake check --no-build
 
 Commit messages start with what they are: `feat:`, `fix:`, `docs:`, `refactor:`,
 `test:` or `chore:`, with the project in brackets if it's about one, as in
@@ -96,8 +86,8 @@ builds they are read from disk, so a refresh is enough.
 
 ## Set up the real thing
 
-Follow [SETUP.md](SETUP.md) one stage at a time. Hardware, decisions and
-addresses are in [NOTES.md](NOTES.md).
+Follow [the setup guide](docs/setup.md) one stage at a time. Hardware, decisions and
+addresses are in [the notes](docs/notes.md).
 
 ## Status
 
@@ -110,7 +100,7 @@ the NixOS install, and the d-pad on the actual streaming sites.
 - The hub answers only to its own computer.
 - Traffic from the phone is not encrypted beyond your Wi-Fi's password. Use it at
   home, and never open these ports to the internet.
-- Real passwords go in `.env`, `esphome/secrets.yaml` and
+- Real passwords go in `esphome/secrets.yaml` and
   `~/.config/couchcommander/config.json`, none of which are in this repo.
 
 ## Credits

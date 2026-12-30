@@ -44,7 +44,7 @@ Without a remote: hold Switch on the panel for 3 s to toggle auto-switching
 Off takes two presses of Power within 15 seconds.
 
 ## Decisions
-- Couch OS is our name for NixOS 26.11 as described in nixos/. Chosen over Ubuntu and Arch because every
+- Couch OS is our name for NixOS 26.11 as described in os/. Chosen over Ubuntu and Arch because every
   update can be undone, and the whole system is in this repo. GeForce NOW is only
   supported by NVIDIA on Ubuntu and SteamOS, but runs as a Flatpak elsewhere.
 - The screen is Sway without a desktop: one page for the browser, one for apps.
@@ -60,7 +60,7 @@ Off takes two presses of Power within 15 seconds.
 - Later: the audio receiver, model unknown. The onn remote was programmed to work
   it, so it takes infrared, and the XIAO can learn its codes from the onn remote.
   The phone's volume buttons should then go to the receiver, not the mini PC.
-- TV skins (hub/tv-keys/skins.js) still have to be checked on each real service,
+- TV skins (apps/hub/tv-keys/skins.js) still have to be checked on each real service,
   signed in. Tested so far only on stand-in pages.
 - Idea: open Disney+ and Prime on the onn box, switching inputs, for a better
   picture. It can be controlled over the network.

@@ -3,7 +3,7 @@
 Every merge to `main` is tested and built in a Cloudflare Container. The result
 goes to R2, and the mini PC downloads it from there.
 
-    merge to main --> GitHub calls /check --> Worker --> container runs build.sh
+    merge to main --> GitHub calls /check --> Worker --> container runs build.sh 
                                                               |
     mini PC  <-- couch-update <-- Worker  <------------------ R2
 
@@ -41,6 +41,6 @@ deploys this folder by itself.
     npx tsc
     npx wrangler deploy --dry-run
 
-What a build does is in `../build.sh`, so changing that needs no deploy here.
+What a build does is in `build.sh`, so changing that needs no deploy here.
 `run.sh` and the `Dockerfile` are the container around it. The Rust version is the
 newest one from when the container image was last built.

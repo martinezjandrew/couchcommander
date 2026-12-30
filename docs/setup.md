@@ -4,20 +4,20 @@ Do one stage at a time and stop if something fails. Indented lines are typed on
 the mini PC, over SSH unless it says otherwise.
 
 The mini PC runs Couch OS, which is NixOS set up as a media hub. The whole system
-is described in `nixos/`, so the way to
+is described in `os/`, so the way to
 change something is: edit the file, commit and push. The mini PC picks it up that
 night, or right away with `sudo couch-update`.
 
 ## 1. Make the USB stick
 On the laptop, with Docker Desktop running:
 
-1. Look through `nixos/settings.nix`: your user name, time zone and so on.
-2. Double-click `make-usb.bat`. The first time can take an hour or so.
-3. Write `couchcommander-usb.iso` to a USB stick of 16 GB or more with
+1. Look through `os/settings.nix`: your user name, time zone and so on.
+2. Double-click `make-usb.bat` in `os/`. The first time can take an hour or so.
+3. Write `couch-os.iso` to a USB stick of 16 GB or more with
    balenaEtcher. This erases the stick.
 
 ## 2. Try the system without the mini PC
-Double-click `test-os.bat`. It runs the same system in a virtual machine and gives
+Double-click `test.bat` in `os/`. It runs the same system in a virtual machine and gives
 you two addresses: one for the TV's screen, in your browser, and one for your phone.
 To look inside: `ssh -p 2222 andrew@localhost`, with the password `test`.
 
@@ -25,7 +25,7 @@ It is slow, forgets everything when you close it, and can't show how video, soun
 or GeForce NOW will do.
 
 To practice installing too, use the USB image in VirtualBox: a new machine of type
-"Other Linux (64-bit)" with couchcommander-usb.iso as its disc, 4 GB of memory, a
+"Other Linux (64-bit)" with couch-os.iso as its disc, 4 GB of memory, a
 40 GB disk, **Enable EFI** on, and its network set to "Bridged Adapter".
 
 ## 3. Test the real mini PC before erasing it
@@ -66,7 +66,7 @@ In PowerShell on the laptop:
     ssh-keygen -t ed25519
     type $env:USERPROFILE\.ssh\id_ed25519.pub
 
-Put that line in `sshKeys` in `nixos/settings.nix`, commit, push, then on the mini
+Put that line in `sshKeys` in `os/settings.nix`, commit, push, then on the mini
 PC run `sudo couch-update` and restart. From then on SSH only accepts that key. It
 is a public key, so it may be on GitHub. Never forward port 22 on your router.
 
@@ -101,7 +101,7 @@ up on the phone within 10 minutes, or right away after:
 systemctl --user restart couch-hub
 
 ## 8. Jellyfin and Pi-hole
-Both are switches in `nixos/settings.nix`. Set one to true, commit, push,
+Both are switches in `os/settings.nix`. Set one to true, commit, push,
 `sudo couch-update`, restart.
 
 **Jellyfin:** open http://mini-pc.local:8096. Movies go in /srv/media.

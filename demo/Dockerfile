@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 FROM rust:1-slim-trixie AS build
 WORKDIR /src
-COPY Cargo.toml Cargo.lock ./
-COPY shared/ shared/
-COPY hub/ hub/
-COPY remote/ remote/
+COPY apps/Cargo.toml apps/Cargo.lock ./
+COPY apps/shared/ shared/
+COPY apps/hub/ hub/
+COPY apps/remote/ remote/
 # The caches stay between builds, so only the first one is slow
 RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \
     cargo build --release --locked && cp target/release/couch-hub target/release/couch-remote /usr/local/bin/
@@ -18,12 +18,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /usr/local/bin/couch-hub /usr/local/bin/couch-remote /usr/local/bin/
-COPY install.sh ./
-COPY hub/ hub/
+COPY apps/hub/ apps/hub/
 COPY demo/ demo/
 # Windows can turn line endings into CRLF, which sh rejects
-RUN sed -i 's/\r$//' install.sh demo/start.sh \
-    && sh install.sh --browser \
+RUN sed -i 's/\r$//' demo/*.sh \
+    && sh demo/browser.sh \
     && cp demo/desktop.html /usr/share/novnc/ \
     && mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix \
     && useradd -m demo

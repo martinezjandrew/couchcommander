@@ -13,11 +13,12 @@ update breaks something.
 | `extras.nix` | What `settings.nix` can switch on |
 | `package.nix` | Builds the hub and the remote |
 | `usb.nix`, `build-usb.sh` | The USB stick |
-| `test-vm.nix`, `test-os.sh` | The virtual machine |
+| `test-vm.nix`, `test.sh` | The virtual machine |
+| `flake.nix`, `flake.lock` | Ties it together, and pins the exact NixOS version |
 | `commands/` | `couch-update`, `couch-check`, `couch-rollback` and the rest |
 
-**Try it:** `test-os.bat` runs it in a virtual machine. **Install it:** `make-usb.bat`
-makes the USB stick. Both need Docker Desktop, and are explained in the setup guide.
+**Try it:** `test.bat` runs it in a virtual machine. **Install it:** `make-usb.bat`
+makes the USB stick. Both need Docker Desktop, and are explained in [the setup guide](../docs/setup.md).
 
 **Change it:** edit, then
 

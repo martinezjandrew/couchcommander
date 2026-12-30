@@ -31,9 +31,10 @@ let
   geforce-now = script "geforce-now" [ pkgs.flatpak ];
 
   tv-keys = pkgs.runCommand "tv-keys" { nativeBuildInputs = [ pkgs.zip pkgs.jq ]; } ''
-    cp -r ${../hub/tv-keys} files
+    cp -r ${../apps/hub/tv-keys} files
     chmod -R +w files
     cd files
+    rm -f README.md
     jq '.version = "1.${build}"' manifest.json > new.json
     mv new.json manifest.json
     mkdir $out
@@ -130,7 +131,7 @@ in
   programs.firefox = {
     enable = true;
     package = browser;
-    policies = lib.recursiveUpdate (lib.importJSON ../hub/policies.json).policies {
+    policies = lib.recursiveUpdate (lib.importJSON ../apps/hub/policies.json).policies {
       ExtensionSettings."tv-keys@homelab".install_url = "file://${tv-keys}/tv-keys.xpi";
       Preferences."layout.css.devPixelsPerPx" = {
         Value = if settings.textSize == 1.0 then "-1.0" else toString settings.textSize;
@@ -160,7 +161,7 @@ in
     pkgs.libva-utils
     pkgs.vulkan-tools
   ];
-  environment.etc."couchcommander/config-example.json".source = ../hub/config-example.json;
+  environment.etc."couchcommander/config-example.json".source = ../apps/hub/config-example.json;
 
   # GeForce NOW comes from NVIDIA as a Flatpak, so it installs itself on the
   # first start with internet, and updates once a week

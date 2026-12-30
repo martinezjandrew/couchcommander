@@ -1,7 +1,7 @@
 # Gets the newest Couch Commander and NixOS updates.
 #   sudo couch-update             get them; they start at the next restart
 #   sudo couch-update --restart   the nightly one: not while something plays
-FLAKE=github:martinezjandrew/couchcommander
+FLAKE="github:martinezjandrew/couchcommander?dir=os"
 STATE=/var/lib/couch
 [ "$(id -u)" = 0 ] || { echo "Run it with sudo: sudo couch-update"; exit 1; }
 
