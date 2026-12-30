@@ -15,16 +15,17 @@ On the laptop, with Docker Desktop running:
 3. Write `couchcommander-usb.iso` to a USB stick of 16 GB or more with
    balenaEtcher. This erases the stick.
 
-## 2. Practice in a virtual machine
-Do this before the mini PC arrives. In VirtualBox, make a new machine:
+## 2. Try the system without the mini PC
+Double-click `test-os.bat`. It runs the same system in a virtual machine and gives
+you two addresses: one for the TV's screen, in your browser, and one for your phone.
+To look inside: `ssh -p 2222 andrew@localhost`, with the password `test`.
 
-- Type Linux, version "Other Linux (64-bit)", and couchcommander-usb.iso as its disc
-- 4 GB of memory, 2 processors, a 40 GB disk
-- **Enable EFI** turned on, or the installer will refuse
-- Network set to "Bridged Adapter", so your phone can reach it
+It is slow, forgets everything when you close it, and can't show how video, sound
+or GeForce NOW will do.
 
-Install as in stage 4. Afterwards the TV screen should show up with a QR code.
-It will be slow, and it can't show how video or sound will do.
+To practice installing too, use the USB image in VirtualBox: a new machine of type
+"Other Linux (64-bit)" with couchcommander-usb.iso as its disc, 4 GB of memory, a
+40 GB disk, **Enable EFI** on, and its network set to "Bridged Adapter".
 
 ## 3. Test the real mini PC before erasing it
 Start the mini PC from a USB stick with **Ubuntu Desktop** and choose Try Ubuntu.

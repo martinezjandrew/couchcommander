@@ -22,6 +22,7 @@
           ./nixos/extras.nix
         ];
       };
+      testVm = miniPc.extendModules { modules = [ ./nixos/test-vm.nix ]; };
     in
     {
       nixosConfigurations.mini-pc = miniPc;
@@ -36,6 +37,8 @@
       packages.${system} = {
         default = couch;
         mini-pc = miniPc.config.system.build.toplevel;
+        test-vm = testVm.config.system.build.vm;
+        novnc = pkgs.novnc;
         usb = self.nixosConfigurations.usb.config.system.build.isoImage;
       };
     };
