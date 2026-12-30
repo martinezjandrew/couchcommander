@@ -9,6 +9,7 @@ body::after{content:"";position:fixed;inset:55% 0 0;z-index:-1;background:var(--
 header{display:flex;align-items:baseline;gap:calc(var(--u)*1.8)}
 #clock{font-size:calc(var(--u)*7.5);font-weight:700;font-stretch:80%;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #date{font-size:calc(var(--u)*2.3);color:#b9b9b9}
+#logo{align-self:center;margin-left:auto;height:calc(var(--u)*8);margin-block:calc(var(--u)*-.5)}
 #tiles{flex:1;min-height:0;overflow:hidden;margin:calc(var(--u)*1.5) calc(var(--u)*-5) 0}
 #track{display:flex;height:100%;transition:transform .28s cubic-bezier(.2,.7,.2,1)}
 .page{position:relative;flex:0 0 100%;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:calc(var(--u)*15.5);align-content:start;gap:calc(var(--u)*1.7);padding:calc(var(--u)*1.5) calc(var(--u)*5)}
@@ -24,6 +25,7 @@ header{display:flex;align-items:baseline;gap:calc(var(--u)*1.8)}
 #scan{position:fixed;inset:0;z-index:2;background:#000;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*5)}
 #scan[hidden]{display:none}
 #qr{width:calc(var(--u)*27);border-radius:calc(var(--u)*1)}
+#scan div img{height:calc(var(--u)*13);margin-left:calc(var(--u)*-.6)}
 #scan h1{font-size:calc(var(--u)*6);font-weight:750;font-stretch:80%;line-height:1;letter-spacing:-.02em;margin-bottom:calc(var(--u)*1.6)}
 #scan p{font-size:calc(var(--u)*2.2);color:#b9b9b9;line-height:1.5}
 #address{color:#fff!important}

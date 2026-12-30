@@ -41,6 +41,33 @@ let
     zip -qr $out/tv-keys.xpi .
   '';
 
+  logo = pkgs.runCommand "couch-logo.png" { nativeBuildInputs = [ pkgs.librsvg ]; } ''
+    rsvg-convert --width 320 ${../apps/hub/web/logo.svg} --output $out
+  '';
+  # The logo in the middle of a black screen, while the computer starts
+  splash = pkgs.runCommand "couch-splash" { } ''
+    theme=$out/share/plymouth/themes/couch
+    mkdir -p $theme
+    cp ${logo} $theme/logo.png
+    cat > $theme/couch.plymouth <<END
+    [Plymouth Theme]
+    Name=Couch OS
+    ModuleName=script
+
+    [script]
+    ImageDir=$theme
+    ScriptFile=$theme/couch.script
+    END
+    cat > $theme/couch.script <<END
+    Window.SetBackgroundTopColor(0, 0, 0);
+    Window.SetBackgroundBottomColor(0, 0, 0);
+    image = Image("logo.png");
+    logo = Sprite(image);
+    logo.SetX(Window.GetX() + Window.GetWidth() / 2 - image.GetWidth() / 2);
+    logo.SetY(Window.GetY() + Window.GetHeight() / 2 - image.GetHeight() / 2);
+    END
+  '';
+
   # Services that run while the screen is on
   onScreen = service: {
     wantedBy = [ "sway-session.target" ];
@@ -60,6 +87,13 @@ let
   // removeAttrs service [ "serviceConfig" ];
 in
 {
+  boot.plymouth = {
+    enable = true;
+    theme = "couch";
+    themePackages = [ splash ];
+  };
+  boot.kernelParams = [ "quiet" ];
+
   programs.sway = {
     enable = true;
     extraPackages = [ ];
@@ -69,7 +103,7 @@ in
   environment.etc."sway/config".text = ''
     default_border none
     default_floating_border none
-    output * bg #000000 solid_color
+    output * bg ${logo} center #000000
     seat * hide_cursor 2000
     focus_follows_mouse no
 

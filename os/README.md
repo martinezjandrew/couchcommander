@@ -1,3 +1,5 @@
+<p align="center"><img src="../assets/logo.svg" width="160" alt="A red couch in a general's hat"></p>
+
 # Couch OS
 
 What the mini PC runs: NixOS set up as a media hub. It starts straight into Couch

@@ -1,3 +1,5 @@
+<p align="center"><img src="../assets/logo.svg" width="160" alt="A red couch in a general's hat"></p>
+
 # Apps
 
 The three Rust projects behind Couch Commander, in one Cargo workspace.

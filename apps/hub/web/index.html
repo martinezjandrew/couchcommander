@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Couch Commander</title>
+<link rel="icon" href="/web/logo.svg">
 <link rel="stylesheet" href="/web/tv.css">
 </head>
 <body>
 <header>
   <time id="clock"></time>
   <p id="date"></p>
+  <img src="/web/logo.svg" alt="" id="logo">
 </header>
 <main id="tiles" aria-label="Apps"><div id="track"></div></main>
 <div id="dots" aria-hidden="true"></div>
 <p id="line" role="status"></p>
 <section id="scan" hidden>
   <img id="qr" alt="QR code for the remote's address">
-  <div><h1>Get the remote</h1><p>Scan this with your phone's camera, or open</p><p id="address"></p></div>
+  <div><img src="/web/logo.svg" alt=""><h1>Get the remote</h1><p>Scan this with your phone's camera, or open</p><p id="address"></p></div>
 </section>
 <script src="/web/tv.js"></script>
 </body>

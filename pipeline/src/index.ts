@@ -7,6 +7,7 @@
 //   GET  /cache/...            the finished hub and remote, the way Nix wants them
 //   GET  /builds/<n>/log.txt   what happened during a build
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
+import logo from "../../assets/logo.svg";
 
 const CACHE = /^\/cache\/(?:[0-9a-z]+\.narinfo|nar\/[0-9a-z]+\.nar(?:\.[0-9a-z]+)?)$/;
 const LOG = /^\/builds\/\d+\/log\.txt$/;
@@ -145,13 +146,15 @@ function page({ current, builds }: { current?: Build; builds: Build[] }, repo: s
   const rows = [...(current ? [current] : []), ...builds].map(row).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width"><title>Couch OS builds</title>
+<link rel="icon" href="/logo.svg">
 <style>
   :root { color-scheme: light dark }
   body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem }
   div { overflow-x: auto } table { border-collapse: collapse; width: 100% }
+  h1 { margin-top: 0 }
   td, th { text-align: left; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid #8884; white-space: nowrap }
 </style>
-<h1>Couch OS builds</h1>
+<img src="/logo.svg" alt="" width="120"><h1>Couch OS builds</h1>
 <div><table><tr><th>Build</th><th>Result</th><th>Commit</th><th>NixOS</th><th>Started (UTC)</th><th></th></tr>${rows}</table></div>
 ${rows ? "" : "<p>No builds yet. The first one starts within 10 minutes.</p>"}</html>`;
 }
@@ -171,6 +174,7 @@ export default {
         headers: { "Content-Type": "text/html; charset=utf-8" },
       });
     }
+    if (pathname === "/logo.svg") return new Response(logo, { headers: { "Content-Type": "image/svg+xml" } });
     if (pathname === "/latest") {
       const newest = (await builder.status()).builds.find((b) => b.ok);
       if (!newest) return new Response("No builds yet\n", { status: 404 });
