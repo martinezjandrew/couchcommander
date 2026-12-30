@@ -4,7 +4,8 @@ Do one stage at a time and stop if something fails. Indented lines are typed on
 the mini PC, over SSH unless it says otherwise.
 
 The mini PC runs NixOS. The whole system is described in `nixos/`, so the way to
-change something is: edit the file, commit, push, then `sudo couch-update`.
+change something is: edit the file, commit and push. The mini PC picks it up that
+night, or right away with `sudo couch-update`.
 
 ## 1. Make the USB stick
 On the laptop, with Docker Desktop running:
@@ -112,8 +113,9 @@ working, set the router back to automatic. Never forward port 53.
 - **Change the apps:** edit `hub/apps.json`, commit, push, `sudo couch-update`.
   To try something first: put a copy at ~/.config/couchcommander/apps.json, which
   is used instead, and press Home on the phone.
-- **Updates:** every Monday at 5:00, with a restart, unless something is playing.
-  To do it now: `sudo couch-update`.
+- **Updates:** every night at 5:00, by themselves: whatever is new on `main`, plus
+  NixOS fixes. It only restarts when there was something new, and skips the night
+  if something is playing. To do it now: `sudo couch-update`.
 - **After an update** it checks itself, and goes back to the last good version if
   something is broken.
 - **Going back yourself:** `sudo couch-rollback`. If it doesn't start at all, pick

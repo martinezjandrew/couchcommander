@@ -1,12 +1,12 @@
 # Gets the newest Couch Commander and NixOS updates.
 #   sudo couch-update             get them; they start at the next restart
-#   sudo couch-update --restart   the weekly one: not while something plays
+#   sudo couch-update --restart   the nightly one: not while something plays
 FLAKE=github:martinezjandrew/couchcommander
 STATE=/var/lib/couch
 [ "$(id -u)" = 0 ] || { echo "Run it with sudo: sudo couch-update"; exit 1; }
 
 if [ "${1:-}" = --restart ] && grep -qs RUNNING /proc/asound/card*/pcm*p/sub*/status; then
-  echo "Something is playing. Trying again next week."
+  echo "Something is playing. Trying again tomorrow."
   exit 0
 fi
 

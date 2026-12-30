@@ -53,10 +53,10 @@ in
   };
 
   systemd.services.couch-update = {
-    description = "Weekly update";
+    description = "Nightly update";
     wants = [ "network-online.target" ];
     after = [ "network-online.target" ];
-    startAt = "Mon 05:00";
+    startAt = "05:00";
     restartIfChanged = false;
     serviceConfig = {
       Type = "oneshot";

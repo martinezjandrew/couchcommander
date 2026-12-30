@@ -175,7 +175,7 @@ in
     wantedBy = [ "multi-user.target" ];
     wants = [ "network-online.target" ];
     after = [ "network-online.target" ];
-    startAt = "Tue 05:00";
+    startAt = "Mon 04:00";
     unitConfig.StartLimitIntervalSec = 0;
     serviceConfig = {
       Type = "exec";
