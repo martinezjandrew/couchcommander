@@ -6,10 +6,10 @@ use std::{
     sync::{Arc, Mutex, MutexGuard},
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use serde::Deserialize;
 use serde_json::json;
-use shared::{AppButton, FromHub, Input, State, TextBox, ToHub};
+use shared::{AppButton, AppEdit, FromHub, Input, State, TextBox, ToHub};
 use tokio::{
     process::Command,
     sync::broadcast::{self, Receiver, Sender},
@@ -136,6 +136,10 @@ impl Hub {
     }
 
     fn state(&self) -> FromHub {
+        FromHub::State(Box::new(self.status()))
+    }
+
+    pub fn status(&self) -> State {
         let apps = files::apps().unwrap_or_default();
         let devices = files::config().map(|c| c.devices).unwrap_or_default();
         let switch = devices.iter().find(|d| !d.inputs.is_empty());
@@ -156,7 +160,7 @@ impl Hub {
             (None, None) => now.page.title.clone(),
         };
 
-        FromHub::State(Box::new(State {
+        State {
             hub: true,
             on,
             color: app.and_then(|a| a.color.clone()),
@@ -193,7 +197,7 @@ impl Hub {
                     }
                 })
                 .collect(),
-        }))
+        }
     }
 
     // ── infrared boxes ──
@@ -213,27 +217,29 @@ impl Hub {
         self.now().boxes.get(host).is_some_and(|(buttons, online)| !online && !buttons.is_empty())
     }
 
-    async fn press(&self, device: &Device, button: &str) -> bool {
-        match devices::press(&self.http, device, button).await {
-            Ok(()) => true,
-            Err(e) => {
-                eprintln!("hub: {}: {button}: {e:#}", device.name);
-                self.notice(format!("{}: {e}", device.name), true);
-                false
-            }
-        }
+    async fn press(&self, device: &Device, button: &str) -> Result<()> {
+        devices::press(&self.http, device, button).await.map_err(|e| {
+            eprintln!("hub: {}: {button}: {e:#}", device.name);
+            anyhow!("{}: {e}", device.name)
+        })
     }
 
-    async fn set_input(&self, n: u8) -> Result<()> {
+    pub async fn press_named(&self, device: &str, button: &str) -> Result<()> {
+        let devices = files::config()?.devices;
+        let device =
+            devices.iter().find(|d| d.name == device).context("That device isn't in config.json any more")?;
+        self.press(device, button).await
+    }
+
+    pub async fn set_input(&self, n: u8) -> Result<()> {
         let devices = files::config()?.devices;
         let switch = devices
             .iter()
             .find(|d| !d.inputs.is_empty())
             .context("No HDMI switch is set up in config.json")?;
-        if self.press(switch, &format!("Input {n}")).await {
-            self.now().input = Some(n);
-            self.share_state();
-        }
+        self.press(switch, &format!("Input {n}")).await?;
+        self.now().input = Some(n);
+        self.share_state();
         Ok(())
     }
 
@@ -252,7 +258,19 @@ impl Hub {
         run(&["open-tv", if running { "--front" } else { url }]).await
     }
 
-    async fn open(&self, name: &str) -> Result<()> {
+    /// Back to the home screen, on this computer's input.
+    pub async fn go_home(&self) -> Result<()> {
+        self.visit(HOME).await
+    }
+
+    /// Any page, on this computer's input.
+    pub async fn visit(&self, url: &str) -> Result<()> {
+        // Both at once, so a slow switch doesn't hold up the page
+        let (home, show) = tokio::join!(self.come_home(), self.show(url));
+        home.and(show)
+    }
+
+    pub async fn open(&self, name: &str) -> Result<()> {
         let apps = files::apps()?;
         let app = apps.iter().find(|a| a.name == name).context("That app isn't in apps.json any more")?;
         if let Some(n) = app.input {
@@ -262,17 +280,34 @@ impl Hub {
             match (&app.run, &app.url) {
                 (Some(command), _) => {
                     let command: Vec<&str> = command.iter().map(String::as_str).collect();
-                    run(&command)
-                        .await
-                        .map_err(|_| anyhow::anyhow!("{name} isn't installed on this computer"))
+                    run(&command).await.map_err(|_| anyhow!("{name} isn't installed on this computer"))
                 }
                 (_, Some(url)) => self.show(url).await,
                 _ => bail!("{name} has nothing to open in apps.json"),
             }
         };
-        // Both at once, so a slow switch doesn't hold up the app
         let (home, start) = tokio::join!(self.come_home(), start);
         home.and(start)
+    }
+
+    pub fn save_apps(&self, apps: Vec<AppEdit>) -> Result<()> {
+        files::save_apps(apps)?;
+        self.share_state();
+        let _ = self.screens.send(json!({ "type": "apps" }).to_string());
+        Ok(())
+    }
+
+    /// Something for the page on the TV. Fails if there is no browser to tell.
+    pub fn tell_page(&self, message: serde_json::Value) -> Result<()> {
+        self.add_ons.send(message.to_string()).ok().context("The TV's browser isn't running")?;
+        Ok(())
+    }
+
+    /// Only the remote can press keys. Fails if it isn't there.
+    pub fn press_key(&self, key: &str) -> Result<()> {
+        let key = text(&FromHub::Key { key: key.into() });
+        self.remotes.send(key).ok().context("The remote's server isn't running")?;
+        Ok(())
     }
 
     // ── messages ──
@@ -289,35 +324,27 @@ impl Hub {
     pub fn from_remote(self: &Arc<Self>, message: ToHub) {
         let hub = self.clone();
         match message {
-            ToHub::Home => self.start(async move {
-                let (home, show) = tokio::join!(hub.come_home(), hub.show(HOME));
-                home.and(show)
-            }),
+            ToHub::Home => self.start(async move { hub.go_home().await }),
             ToHub::Open { app } => self.start(async move { hub.open(&app).await }),
             ToHub::Input { n } => self.start(async move { hub.set_input(n).await }),
             ToHub::Press { device, button } => {
                 self.start(async move { hub.press_named(&device, &button).await })
             }
             ToHub::Play => {
-                if self.add_ons.send(json!({ "type": "play" }).to_string()).is_err() {
-                    self.press_play();
+                if self.tell_page(json!({ "type": "play" })).is_err() {
+                    let _ = self.press_key("play");
                 }
             }
             ToHub::Text { text } => {
-                let _ = self.add_ons.send(json!({ "type": "text", "text": text }).to_string());
+                let _ = self.tell_page(json!({ "type": "text", "text": text }));
             }
             ToHub::Glide { by } => {
-                let _ = self.add_ons.send(json!({ "type": "glide", "by": by }).to_string());
+                let _ = self.tell_page(json!({ "type": "glide", "by": by }));
             }
             ToHub::Quick { name } => {
-                let _ = self.add_ons.send(json!({ "type": "quick", "name": name }).to_string());
+                let _ = self.tell_page(json!({ "type": "quick", "name": name }));
             }
-            ToHub::Apps { apps } => self.start(async move {
-                files::save_apps(apps)?;
-                hub.share_state();
-                let _ = hub.screens.send(json!({ "type": "apps" }).to_string());
-                Ok(())
-            }),
+            ToHub::Apps { apps } => self.start(async move { hub.save_apps(apps) }),
             ToHub::Remote { url, paired } => {
                 self.now().remote = Some((url, paired));
                 let _ = self.screens.send(self.invitation());
@@ -327,14 +354,6 @@ impl Hub {
                 let _ = self.add_ons.send(self.code_card());
             }
         }
-    }
-
-    async fn press_named(&self, device: &str, button: &str) -> Result<()> {
-        let devices = files::config()?.devices;
-        let device =
-            devices.iter().find(|d| d.name == device).context("That device isn't in config.json any more")?;
-        self.press(device, button).await;
-        Ok(())
     }
 
     pub fn from_tv(self: &Arc<Self>, message: FromTv) {
@@ -347,12 +366,10 @@ impl Hub {
                 let hub = self.clone();
                 self.start(async move { hub.open(&app).await });
             }
-            FromTv::Unplayed => self.press_play(),
+            FromTv::Unplayed => {
+                let _ = self.press_key("play");
+            }
         }
-    }
-
-    fn press_play(&self) {
-        let _ = self.remotes.send(text(&FromHub::Key { key: "play".into() }));
     }
 }
 

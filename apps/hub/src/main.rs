@@ -7,10 +7,12 @@
 //!   /            the home screen
 //!   /ws/tv       the home screen and the add-on
 //!   /ws/remote   the remote's server
+//!   /mcp         Claude, see mcp.rs
 
 mod devices;
 mod files;
 mod hub;
+mod mcp;
 
 use std::{net::Ipv4Addr, sync::Arc};
 
@@ -53,6 +55,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/qr.svg", get(qr))
         .route("/ws/tv", get(tv_socket))
         .route("/ws/remote", get(remote_socket))
+        .route_service("/mcp", mcp::service(hub.clone()))
         .with_state(hub);
     let listener = tokio::net::TcpListener::bind((host, PORT)).await?;
     println!("hub: ready on {HOME}");

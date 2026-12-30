@@ -191,6 +191,7 @@ in
     open-tv
     couch
     pkgs.foot
+    pkgs.grim # lets Claude see the screen
     pkgs.playerctl
     pkgs.libva-utils
     pkgs.vulkan-tools

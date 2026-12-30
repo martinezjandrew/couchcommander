@@ -133,7 +133,7 @@ fn edited(edits: Vec<AppEdit>, now: &[App]) -> Result<Vec<App>> {
     Ok(apps)
 }
 
-fn web_address(typed: &str) -> Result<String> {
+pub fn web_address(typed: &str) -> Result<String> {
     let typed = typed.trim();
     let url = if typed.contains("://") { typed.to_string() } else { format!("https://{typed}") };
     let good = url.len() <= 500

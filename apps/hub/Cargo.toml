@@ -8,12 +8,15 @@ publish.workspace = true
 shared.workspace = true
 anyhow.workspace = true
 axum.workspace = true
+base64 = "0.22"
 futures-util.workspace = true
 md-5 = "0.10"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 rand = "0.9"
 # No TLS: it only ever talks to boxes on the home network
 reqwest = { version = "0.12", default-features = false, features = ["stream"] }
+# Claude's way in
+rmcp = { version = "3", default-features = false, features = ["base64", "macros", "server", "transport-streamable-http-server"] }
 rust-embed.workspace = true
 serde.workspace = true
 serde_json.workspace = true
