@@ -176,7 +176,7 @@ $('#typing').onsubmit = (e) => {
 // ── mouse ──
 $('#mouse').onclick = () => {
   const yes = $('#pad').hidden;
-  $('#pad').hidden = !yes; $('#ring').hidden = yes;
+  $('#pad').hidden = !yes; $('#ring').hidden = yes; $('#strip').hidden = yes;
   $('#mouse').setAttribute('aria-pressed', yes);
 };
 const fingers = new Map();
@@ -314,6 +314,40 @@ $('#addsite').onclick = () => showApp({ was: null, name: '', color: '#3a3a3a', u
 $('#addinput').onclick = () => showApp({ was: null, name: '', color: '#9a5210', input: 2 });
 all('[data-to]').forEach((b) => { b.onclick = () => pane(b.dataset.to); });
 all('[data-shut]').forEach((b) => { b.onclick = () => { $('#edit').hidden = true; }; });
+
+// ── scroll strip ──
+// Like a scroll bar: drag down to go down. Let go while moving and it runs on.
+const strip = $('#strip'), grip = $('#strip i');
+let from = null, pull = 0, speed = 0, sending = false, running;
+function glide(px) {
+  pull += px / 170;                                      // a thumb's length is about a screen
+  if (sending) return;
+  sending = true;
+  setTimeout(() => { sending = false; if (Math.abs(pull) > .002) send('glide', { by: Math.round(pull * 1000) / 1000 }); pull = 0; }, 33);
+}
+strip.onpointerdown = (e) => {
+  strip.setPointerCapture(e.pointerId);
+  cancelAnimationFrame(running);
+  from = e.clientY; speed = 0;
+  strip.classList.add('down');
+};
+strip.onpointermove = (e) => {
+  if (from === null) return;
+  const dy = e.clientY - from;
+  from = e.clientY;
+  speed = speed * .6 + dy * .4;
+  glide(dy);
+  const box = strip.getBoundingClientRect(), at = Math.max(26, Math.min(box.height - 26, e.clientY - box.top));
+  grip.style.top = `${at}px`;
+};
+strip.onpointerup = strip.onpointercancel = () => {
+  if (from === null) return;
+  from = null;
+  strip.classList.remove('down');
+  grip.style.top = '';
+  const run = () => { speed *= .94; if (Math.abs(speed) < .6) return; glide(speed); running = requestAnimationFrame(run); };
+  if (Math.abs(speed) > 4) run();
+};
 
 // ── inputs ──
 $('#more').onclick = () => { $('#inputs').hidden = false; };

@@ -22,6 +22,10 @@ pub enum ToHub {
     Input {
         n: u8,
     },
+    /// Scroll the page by this many screens, down if above zero.
+    Glide {
+        by: f32,
+    },
     /// One of the buttons in State's `quick`.
     Quick {
         name: String,

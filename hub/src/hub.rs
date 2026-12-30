@@ -306,6 +306,9 @@ impl Hub {
             ToHub::Text { text } => {
                 let _ = self.add_ons.send(json!({ "type": "text", "text": text }).to_string());
             }
+            ToHub::Glide { by } => {
+                let _ = self.add_ons.send(json!({ "type": "glide", "by": by }).to_string());
+            }
             ToHub::Quick { name } => {
                 let _ = self.add_ons.send(json!({ "type": "quick", "name": name }).to_string());
             }

@@ -45,6 +45,7 @@ const does = {
     if (!await toPage({ type: 'play' }, 0)) say({ type: 'unplayed' });
   },
   text({ text }) { if (editing) browser.tabs.sendMessage(editing.tab, { type: 'text', text }, { frameId: editing.frame }); },
+  glide({ by }) { toPage({ type: 'glide', by }, 0); },
   async quick({ name }) {
     const tab = await current();
     for (const [frameId, names] of quick.get(tab?.id) || []) if (names.includes(name)) return toPage({ type: 'quick', name }, frameId);
