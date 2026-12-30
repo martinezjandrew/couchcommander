@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Couch Commander: a red couch in a general's hat">
+  <g fill="#6b3a1c"><path d="M84 426h36l-7 34a7 7 0 0 1-7 6H96a7 7 0 0 1-7-6z"/><path d="M392 426h36l-5 34a7 7 0 0 1-7 6h-10a7 7 0 0 1-7-6z"/></g>
+  <path d="M74 268c0-46 30-74 74-74h216c44 0 74 28 74 74v104H74z" fill="#b8242f"/>
+  <path d="M70 372h372v44a20 20 0 0 1-20 20H90a20 20 0 0 1-20-20z" fill="#86161f"/>
+  <path d="M248 328h16v56h-16z" fill="#86161f"/>
+  <path d="M84 350a24 24 0 0 1 24-24h138a7 7 0 0 1 7 7v55H84z" fill="#dc3644"/>
+  <path d="M428 350a24 24 0 0 0-24-24H266a7 7 0 0 0-7 7v55h169z" fill="#dc3644"/>
+  <g fill="#26080b"><ellipse cx="212" cy="254" rx="11" ry="14.500"/><ellipse cx="300" cy="254" rx="11" ry="14.500"/></g>
+  <g fill="#fff"><circle cx="216" cy="248.500" r="4"/><circle cx="304" cy="248.500" r="4"/></g>
+  <g fill="none" stroke="#26080b" stroke-width="8" stroke-linecap="round"><path d="M192 227l32 9"/><path d="M320 227l-32 9"/><path d="M232 288c15 11 36 9 49-7"/></g>
+  <path d="M22 330a43 43 0 0 1 86 0v86a20 20 0 0 1-20 20H42a20 20 0 0 1-20-20z" fill="#dc3644"/>
+  <path d="M404 330a43 43 0 0 1 86 0v86a20 20 0 0 1-20 20h-46a20 20 0 0 1-20-20z" fill="#dc3644"/>
+  <g fill="#e09c1c"><rect x="20.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="30.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="40.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="50.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="60.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="70.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="80.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="90.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="100.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="402.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="412.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="422.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="432.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="442.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="452.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="462.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="472.0" y="334" width="7.6" height="30" rx="3.8"/><rect x="482.0" y="334" width="7.6" height="30" rx="3.8"/></g>
+  <g fill="#ffc640"><path d="M16 338c0-34 21-56 49-56s49 22 49 56a6 6 0 0 1-6 6H22a6 6 0 0 1-6-6z"/><path d="M398 338c0-34 21-56 49-56s49 22 49 56a6 6 0 0 1-6 6h-86a6 6 0 0 1-6-6z"/></g>
+  <path d="M100 176c20-10 38-26 54-50 24-38 58-66 102-66s78 28 102 66c16 24 34 40 54 50 11 6 9 20-4 23-48 11-100 16-152 16s-104-5-152-16c-13-3-15-17-4-23z" fill="#27356b"/>
+  <path d="M103 178c20-10 38-27 54-51 24-37 56-62 99-62s75 25 99 62c16 24 34 41 54 51" fill="none" stroke="#ffc640" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="256" cy="141" r="31" fill="#dc3644"/><circle cx="256" cy="141" r="21" fill="#fff"/><circle cx="256" cy="141" r="11" fill="#3f6fe0"/>
+</svg>

@@ -98,6 +98,8 @@ header div{min-width:0}
 #removeapp{color:#ffb4a6!important}
 #appwrong{color:#ffb4a6;min-height:22px}
 
+.logo{width:min(42vw,170px);height:auto;margin-bottom:-6px}
+@media (max-height:520px){#pair .logo{display:none}}
 #pair label,#waiting{color:var(--dim)}
 #code{width:210px;height:84px;text-align:center;background:var(--key2);font-size:50px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.16em;padding-left:.16em;-webkit-user-select:text;user-select:text}
 #wrong{min-height:24px;color:#ffb4a6}
