@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mini PC desktop</title>
+<style>html,body,#d{margin:0;width:100%;height:100%;overflow:hidden;background:#000}</style></head>
+<body><div id="d"></div>
+<script type="module">
+import RFB from './core/rfb.js';
+function go() {
+  const r = new RFB(document.getElementById('d'), `ws://${location.host}/websockify`);
+  r.scaleViewport = true;
+  r.addEventListener('disconnect', () => setTimeout(go, 1000));
+}
+go();
+</script></body></html>

@@ -1,0 +1,60 @@
+# For trying things on the laptop with Docker Desktop. Not for the mini PC.
+# Everything except the phone remote is reachable from this laptop only
+# (127.0.0.1), and test data lives in Docker's own volumes.
+#
+#   docker compose -f docker-compose.dev.yml up -d --build demo
+#   docker compose -f docker-compose.dev.yml up -d homeassistant
+#   docker compose -f docker-compose.dev.yml up -d pihole
+#   docker compose -f docker-compose.dev.yml run --rm esphome config hdmi-switch.yaml
+#   docker compose -f docker-compose.dev.yml down        (stop; add -v to wipe test data)
+name: homelab-dev
+
+services:
+  demo:                     # living room: http://localhost:8766
+    build:                  # phone remote: http://LAPTOP-IP:8765 (same Wi-Fi)
+      context: .
+      dockerfile: demo/Dockerfile
+    ports:
+      - "8765:8765"             # the remote, open to your home network
+      - "127.0.0.1:8766:8766"   # the rest is for this laptop only
+      - "127.0.0.1:8090:8090"
+      - "127.0.0.1:6080:6080"
+    environment:
+      COUCH_URL: ${COUCH_URL:-}   # start-demo.bat fills this in for the QR code
+      TZ: America/Chicago
+    volumes:
+      - ./hub:/app/hub:ro         # edit apps.json without a rebuild
+    shm_size: 1gb               # Firefox needs more than Docker's default
+
+  homeassistant:            # http://localhost:8123
+    image: ghcr.io/home-assistant/home-assistant:stable
+    ports:
+      - "127.0.0.1:8123:8123"
+    environment:
+      TZ: America/Chicago
+    volumes:
+      - ha-dev:/config
+
+  pihole:                   # http://localhost:8080/admin  password: devonly
+    image: pihole/pihole:latest
+    ports:
+      - "127.0.0.1:8080:80/tcp"
+      # DNS on a spare port, so Windows keeps its own DNS
+      - "127.0.0.1:5353:53/udp"
+      - "127.0.0.1:5353:53/tcp"
+    environment:
+      TZ: America/Chicago
+      FTLCONF_webserver_api_password: devonly
+      FTLCONF_dns_listeningMode: "ALL"
+    volumes:
+      - pihole-dev:/etc/pihole
+
+  esphome:                  # needs esphome/secrets.yaml, see SETUP.md stage 2
+    image: ghcr.io/esphome/esphome
+    profiles: [tools]
+    volumes:
+      - ./esphome:/config
+
+volumes:
+  ha-dev:
+  pihole-dev:

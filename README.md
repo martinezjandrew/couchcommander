@@ -1,0 +1,83 @@
+# Couch Commander
+
+A home theater you run from your phone. No mouse, no pile of remotes.
+
+- **Hub** (`hub/`): everything about the TV. The home screen, opening apps,
+  switching HDMI inputs, and `tv-keys`, a Firefox ESR add-on that lets a d-pad
+  drive ordinary websites.
+- **Remote** (`remote/`): everything about the phone. The remote itself, pairing,
+  and pressing keys on the computer.
+
+They are two small Rust servers that talk over one local connection, so either can
+restart without the other. `shared/` holds the messages they send each other.
+
+    phone  --Wi-Fi-->  remote :8765  -->  hub :8090  -->  Firefox on the TV
+                            |                 |
+                       presses keys      XIAO -> infrared -> HDMI switch
+
+Also here: firmware config for the infrared sender (`esphome/`), and Pi-hole and
+Home Assistant (`docker-compose.yml`).
+
+## Try it without any hardware
+
+Needs Docker Desktop. On Windows, double-click `start-demo.bat`. Anywhere else:
+
+    docker compose -f docker-compose.dev.yml up -d --build demo
+
+Open http://localhost:8766 for a pretend living room. Open
+http://YOUR-COMPUTER-IP:8765 on a phone on the same Wi-Fi, and type the 4 digits
+the TV shows.
+
+## Add an app
+
+Add a line to `hub/apps.json` in the demo, or `~/.config/couchcommander/apps.json`
+once installed. It shows up on the TV and the phone:
+
+    { "name": "Twitch", "color": "#5b3a9e", "url": "https://www.twitch.tv" }
+
+| Instead of `url` | For |
+|---|---|
+| `"input": 3` | Something on another HDMI input |
+| `"run": ["steam"]` | A program on the computer |
+
+## Add a device
+
+Any ESPHome box with the web server turned on can join: a XIAO aimed at the
+projector, another for the lights. List it in `config.json`, and its buttons show
+up on the phone by themselves:
+
+    { "name": "Projector", "host": "projector.local", "password": "..." }
+
+## Work on it
+
+    cargo test
+    cargo clippy --all-targets
+
+The web pages are plain HTML, CSS and JavaScript, built into the programs. In debug
+builds they are read from disk, so a refresh is enough.
+
+## Set up the real thing
+
+Follow [SETUP.md](SETUP.md) one stage at a time. Hardware, decisions and
+addresses are in [NOTES.md](NOTES.md).
+
+## Status
+
+The demo works. Not tested yet: the real infrared sender and switch, the mini PC,
+Wayland, and the d-pad on the actual streaming sites.
+
+## Safety
+
+- A phone needs the code on the TV before it can do anything.
+- The hub answers only to its own computer.
+- Traffic from the phone is not encrypted beyond your Wi-Fi's password. Use it at
+  home, and never open these ports to the internet.
+- Real passwords go in `.env`, `esphome/secrets.yaml` and
+  `~/.config/couchcommander/config.json`, none of which are in this repo.
+
+## Credits
+
+The font is Bricolage Grotesque, under the SIL Open Font License. The switch's
+infrared codes come from [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB).
+
+Licensed under the [MIT License](LICENSE).

@@ -1,0 +1,11 @@
+# Passwords and data: never commit these
+.env
+secrets.yaml
+devices.json
+data/
+
+# Generated
+.esphome/
+__pycache__/
+check-demo.txt
+check-phone.*

@@ -1,0 +1,26 @@
+{
+  "policies": {
+    "Homepage": { "URL": "http://localhost:8090", "Locked": true, "StartPage": "homepage" },
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "DontCheckDefaultBrowser": true,
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "NoDefaultBookmarks": true,
+    "SkipTermsOfUse": true,
+    "UserMessaging": { "ExtensionRecommendations": false, "FeatureRecommendations": false, "MoreFromMozilla": false, "SkipOnboarding": true },
+    "EncryptedMediaExtensions": { "Enabled": true },
+    "Permissions": {
+      "Notifications": { "BlockNewRequests": true },
+      "Location": { "BlockNewRequests": true },
+      "Autoplay": { "Default": "allow-audio-video" }
+    },
+    "Preferences": {
+      "xpinstall.signatures.required": { "Value": false, "Status": "locked" },
+      "browser.sessionstore.resume_from_crash": { "Value": false, "Status": "default" }
+    },
+    "ExtensionSettings": {
+      "tv-keys@homelab": { "installation_mode": "force_installed", "install_url": "file:///opt/couchcommander/tv-keys.xpi" }
+    }
+  }
+}

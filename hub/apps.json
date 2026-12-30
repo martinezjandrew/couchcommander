@@ -1,0 +1,12 @@
+{
+  "apps": [
+    { "name": "Netflix", "color": "#9c1019", "url": "https://www.netflix.com/browse" },
+    { "name": "Disney+", "color": "#143a86", "url": "https://www.disneyplus.com/home", "note": "Hulu is in here too" },
+    { "name": "YouTube", "color": "#c2281f", "url": "https://www.youtube.com" },
+    { "name": "HBO Max", "color": "#4a2d8f", "url": "https://play.hbomax.com" },
+    { "name": "Prime Video", "color": "#0a6794", "url": "https://www.amazon.com/gp/video/storefront" },
+    { "name": "Spotify", "color": "#1b7440", "url": "https://open.spotify.com" },
+    { "name": "GeForce NOW", "color": "#4c7300", "run": ["flatpak", "run", "com.nvidia.geforcenow"] },
+    { "name": "UHD player", "color": "#9a5210", "input": 2 }
+  ]
+}

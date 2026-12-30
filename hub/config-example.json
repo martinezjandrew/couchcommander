@@ -1,0 +1,11 @@
+{
+  "devices": [
+    {
+      "name": "HDMI switch",
+      "host": "hdmi-switch.local",
+      "password": "the web_password from esphome/secrets.yaml",
+      "inputs": { "1": "Mini PC", "2": "UHD player" },
+      "home_input": 1
+    }
+  ]
+}

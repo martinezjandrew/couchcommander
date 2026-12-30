@@ -1,0 +1,206 @@
+const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)];
+let ws, state = { apps: [], inputs: [], devices: [] }, retry = 300, quiet, keyboardOn = false, boxFor = null;
+
+const saved = {
+  get token() { try { return localStorage.token; } catch { return null; } },
+  set token(t) { try { localStorage.token = t; } catch {} },
+};
+const send = (type, more) => ws?.readyState === 1 && ws.send(JSON.stringify({ type, ...more }));
+const view = (v) => { document.body.dataset.view = v; };
+
+function toast(text, bad) {
+  clearTimeout(quiet);
+  $('#toast').textContent = text;
+  $('#toast').className = bad ? 'show bad' : 'show';
+  quiet = setTimeout(() => $('#toast').classList.remove('show'), bad ? 5000 : 1800);
+}
+
+// ── connection ──
+function connect() {
+  if (ws && ws.readyState < 2) return;
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { retry = 300; send('hello', { token: saved.token }); };
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); on[m.type]?.(m); };
+  ws.onclose = () => {
+    stopHolding();
+    $('#waiting').textContent = "Can't reach the TV. Is it on, and is this phone on the same Wi-Fi?";
+    view('wait');
+    setTimeout(connect, retry);
+    retry = Math.min(retry * 2, 3000);
+  };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); else stopHolding(); });
+
+const on = {
+  pair() { view('pair'); $('#code').focus(); },
+  wrong(m) { $('#wrong').textContent = m.text; $('#code').value = ''; $('#code').focus(); },
+  token(m) { saved.token = m.token; $('#wrong').textContent = ''; $('#code').blur(); },
+  welcome() { view('remote'); },
+  notice(m) { toast(m.text, m.bad); },
+  state(m) { state = m; draw(); },
+};
+$('#code').oninput = (e) => {
+  e.target.value = e.target.value.replace(/\D/g, '');
+  if (e.target.value.length === 4) send('code', { code: e.target.value });
+};
+
+// ── what's on the TV ──
+const make = (tag, text = '') => Object.assign(document.createElement(tag), { textContent: text });
+function draw() {
+  $('#where').textContent = state.hub ? 'On the TV' : 'The hub is not running';
+  $('#on').textContent = state.hub ? state.on : 'Keys still work';
+  document.documentElement.style.setProperty('--c', state.color || '#4a4441');
+  const names = JSON.stringify(state.apps);
+  if ($('#apps').dataset.names !== names) {
+    $('#apps').dataset.names = names;
+    $('#apps').replaceChildren(...state.apps.map((a) => {
+      const b = document.createElement('button');
+      b.textContent = a.name;
+      b.style.setProperty('--app', a.color || '#3a3a3a');
+      b.onclick = () => { send('open', { app: a.name }); toast(`${a.input ? 'Switching to' : 'Opening'} ${a.name}`); };
+      return b;
+    }));
+  }
+  all('#apps button').forEach((b) => b.classList.toggle('on', b.textContent === state.on));
+  $('#more').hidden = !state.inputs.length && !state.devices.length;
+  $('#inputlist').replaceChildren(...state.inputs.map((i) => {
+    const b = make('button', i.name);
+    b.setAttribute('aria-pressed', i.on);
+    b.onclick = () => send('input', { n: i.n });
+    return b;
+  }));
+  $('#devices').replaceChildren(...state.devices.flatMap((d) => {
+    if (d.online && !d.buttons.length) return [];
+    const buttons = make('div');
+    buttons.append(...d.buttons.map((name) => {
+      const b = make('button', name);
+      b.onclick = () => { send('press', { device: d.name, button: name }); navigator.vibrate?.(8); };
+      return b;
+    }));
+    return [make('h2', d.online ? d.name : `${d.name} isn't answering`), buttons];
+  }));
+  // A text box was picked on the TV: bring up the keyboard, once per box.
+  const box = state.editing;
+  if (box && box.id !== boxFor) { boxFor = box.id; showTyping(true); }
+  if (!box && boxFor !== null) { boxFor = null; if (!keyboardOn) showTyping(false); }
+}
+
+// ── keys: act on touch, repeat while held ──
+let held, timer;
+const REPEATS = ['up', 'down', 'left', 'right', 'volume_up', 'volume_down'];
+function press(b) {
+  const key = b.dataset.key;
+  send('key', { key });
+  navigator.vibrate?.(8);
+  if (key === 'home') toast('Home');
+}
+function stopHolding() { clearTimeout(timer); held?.classList.remove('down'); held = null; }
+all('[data-key]').forEach((b) => {
+  b.onpointerdown = (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    stopHolding();
+    held = b; b.classList.add('down');
+    press(b);
+    if (REPEATS.includes(b.dataset.key)) {
+      const again = () => { press(b); timer = setTimeout(again, 110); };
+      timer = setTimeout(again, 420);
+    }
+  };
+  b.onclick = (e) => { if (e.detail === 0) press(b); };      // screen readers and real keyboards
+});
+['pointerup', 'pointercancel', 'blur'].forEach((t) => addEventListener(t, stopHolding));
+addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
+
+// ── typing ──
+function showTyping(yes) {
+  const box = $('#box'), field = state.editing;
+  $('#typing').hidden = !yes;
+  if (!yes) { box.blur(); return; }
+  $('#boxlabel').textContent = field?.label || 'Type on the TV';
+  box.type = field?.password ? 'password' : 'text';
+  box.value = field?.password ? '' : field?.value || '';
+  typed = box.value;
+  box.focus();
+}
+$('#keyboard').onclick = () => {
+  keyboardOn = !keyboardOn;
+  $('#keyboard').setAttribute('aria-pressed', keyboardOn);
+  showTyping(keyboardOn);
+};
+$('#shut').onclick = () => {
+  keyboardOn = false;
+  $('#keyboard').setAttribute('aria-pressed', false);
+  showTyping(false);
+};
+// Live either way. With a text box selected on the TV, send all of it, so fixes
+// and autocorrect come out right. Without one (another program, say), press the
+// keys that turn what was there into what is there now.
+let typed = '';
+$('#box').oninput = (e) => {
+  const now = e.target.value;
+  if (state.editing) send('text', { text: now });
+  else {
+    let same = 0;
+    while (same < now.length && now[same] === typed[same]) same++;
+    for (let i = same; i < typed.length; i++) send('key', { key: 'backspace' });
+    if (now.length > same) send('type', { text: now.slice(same) });
+  }
+  typed = now;
+};
+$('#typing').onsubmit = (e) => {
+  e.preventDefault();
+  send('key', { key: 'ok' });
+  $('#shut').onclick();
+};
+
+// ── mouse ──
+$('#mouse').onclick = () => {
+  const yes = $('#pad').hidden;
+  $('#pad').hidden = !yes; $('#ring').hidden = yes;
+  $('#mouse').setAttribute('aria-pressed', yes);
+};
+const fingers = new Map();
+let moved = 0, most = 0, since = 0, wheel = 0, dx = 0, dy = 0, queued = false;
+const pad = $('#pad');
+pad.onpointerdown = (e) => {
+  pad.setPointerCapture(e.pointerId);
+  if (!fingers.size) { moved = 0; most = 0; since = Date.now(); }
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  most = Math.max(most, fingers.size);
+};
+pad.onpointermove = (e) => {
+  const last = fingers.get(e.pointerId);
+  if (!last) return;
+  const x = e.clientX - last[0], y = e.clientY - last[1];
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  moved += Math.abs(x) + Math.abs(y);
+  if (fingers.size > 1) {
+    wheel -= y / fingers.size;
+    const steps = Math.trunc(wheel / 18);
+    if (steps) { wheel -= steps * 18; send('scroll', { steps }); }
+    return;
+  }
+  const speed = 1.6 + Math.min(2.4, Math.hypot(x, y) / 8);   // faster drags go further
+  dx += x * speed; dy += y * speed;
+  if (!queued) {
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const mx = Math.trunc(dx), my = Math.trunc(dy);
+      dx -= mx; dy -= my;
+      if (mx || my) send('move', { dx: mx, dy: my });
+    });
+  }
+};
+pad.onpointerup = pad.onpointercancel = (e) => {
+  fingers.delete(e.pointerId);
+  if (!fingers.size && e.type === 'pointerup' && moved < 10 && Date.now() - since < 350)
+    send('click', { button: most > 1 ? 'right' : 'left' });
+};
+
+// ── inputs ──
+$('#more').onclick = () => { $('#inputs').hidden = false; };
+$('#done').onclick = () => { $('#inputs').hidden = true; };
+
+connect();

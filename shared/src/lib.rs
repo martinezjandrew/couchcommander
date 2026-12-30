@@ -1,0 +1,128 @@
+//! What the hub and the remote have in common: the messages between them, and
+//! how both serve their web pages.
+
+use axum::{
+    http::{HeaderMap, StatusCode, header},
+    response::{IntoResponse, Response},
+};
+use rust_embed::RustEmbed;
+use serde::{Deserialize, Serialize};
+
+/// The remote asks the hub for things.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum ToHub {
+    /// Back to the home screen, on this computer's HDMI input.
+    Home,
+    /// Play or pause whatever the TV is playing.
+    Play,
+    Open {
+        app: String,
+    },
+    Input {
+        n: u8,
+    },
+    /// A button on one of the infrared boxes.
+    Press {
+        device: String,
+        button: String,
+    },
+    /// Everything that should be in the text box selected on the TV.
+    Text {
+        text: String,
+    },
+    /// Where phones find the remote, and whether any phone is paired yet.
+    Remote {
+        url: String,
+        paired: bool,
+    },
+    /// Pairing code to show on the TV, or none to take it down.
+    Code {
+        code: Option<String>,
+    },
+}
+
+/// The hub tells the remote things. Phones get State and Notice as they are.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum FromHub {
+    /// Press a key: only the remote can.
+    Key {
+        key: String,
+    },
+    State(Box<State>),
+    Notice {
+        text: String,
+        bad: bool,
+    },
+}
+
+/// Everything a remote needs to draw itself.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct State {
+    /// False when the remote has lost the hub.
+    pub hub: bool,
+    /// What's on the TV, and its color.
+    pub on: String,
+    pub color: Option<String>,
+    /// The text box selected on the TV, if there is one.
+    pub editing: Option<TextBox>,
+    pub apps: Vec<AppButton>,
+    pub inputs: Vec<Input>,
+    pub devices: Vec<Device>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TextBox {
+    pub id: u64,
+    pub label: String,
+    pub value: String,
+    pub password: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AppButton {
+    pub name: String,
+    pub color: Option<String>,
+    pub input: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Input {
+    pub n: u8,
+    pub name: String,
+    pub on: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Device {
+    pub name: String,
+    pub online: bool,
+    pub buttons: Vec<String>,
+}
+
+/// Serve a file built into the program.
+pub fn page<Files: RustEmbed>(path: &str) -> Response {
+    match Files::get(path) {
+        Some(file) => (
+            [(header::CONTENT_TYPE, file.metadata.mimetype()), (header::CACHE_CONTROL, "no-cache")],
+            file.data,
+        )
+            .into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+pub fn header<'a>(headers: &'a HeaderMap, name: &str) -> &'a str {
+    headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or_default()
+}
+
+/// Ctrl+C, or systemd and Docker asking us to stop.
+pub async fn asked_to_stop() {
+    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        .expect("can listen for signals");
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = term.recv() => {}
+    }
+}

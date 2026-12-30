@@ -1,0 +1,24 @@
+#!/bin/sh
+# Opens the TV's browser, full screen.
+#   open-tv [URL]      bring it to the front, or start it on URL
+#   open-tv --front    only bring it to the front
+URL="${1:-http://localhost:8090/}"
+
+front() {   # X11 only; Wayland does not let one program raise another
+  [ -n "$DISPLAY" ] && [ "$XDG_SESSION_TYPE" != wayland ] && command -v xdotool >/dev/null || return 1
+  for w in $(xdotool search --class firefox 2>/dev/null); do
+    # Firefox also owns tiny hidden windows: only the real one has a desktop
+    d=$(xdotool get_desktop_for_window "$w" 2>/dev/null) || continue
+    [ "$d" -ge 0 ] 2>/dev/null || continue
+    xdotool windowmap "$w" windowactivate --sync "$w" && return 0
+  done
+  return 1
+}
+front && exit 0
+[ "$1" = --front ] && exit 0
+
+i=0
+until python3 -c "import socket; socket.create_connection(('localhost', 8090), 2)" 2>/dev/null; do
+  i=$((i+1)); [ $i -ge 60 ] && break; sleep 1
+done
+exec firefox-esr --kiosk "$URL"

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pretend living room</title>
+<link rel="stylesheet" href="/room.css">
+<style>html,body{margin:0;min-height:100%;background:#120f16}.room{max-width:1000px;margin:auto;padding-top:24px}</style>
+</head>
+<body>
+<div class="room" id="room"></div>
+<script src="/room.js"></script>
+<script>
+Room.mount(document.getElementById('room'), (a) => fetch('/touch/' + a, { method: 'POST' }).then(poll));
+async function poll() {
+  try { Room.render(await (await fetch('/state')).json()); } catch { /* server stopped; keep trying */ }
+}
+poll(); setInterval(poll, 150);
+</script>
+</body>
+</html>

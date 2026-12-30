@@ -1,0 +1,5 @@
+# Copy to a file named .env and edit. Never commit .env to Git.
+TZ=America/Chicago
+# The mini PC's reserved address from your router
+LAN_IP=192.168.1.50
+PIHOLE_PASSWORD=change-me

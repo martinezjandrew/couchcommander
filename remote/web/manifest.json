@@ -1,0 +1,3 @@
+{ "name": "Couch Commander", "short_name": "Couch", "start_url": "/", "display": "standalone",
+  "background_color": "#000000", "theme_color": "#000000",
+  "icons": [{ "src": "/web/icon.png", "sizes": "512x512", "type": "image/png" }] }

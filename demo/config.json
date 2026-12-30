@@ -1,0 +1,11 @@
+{
+  "devices": [
+    {
+      "name": "HDMI switch",
+      "host": "127.0.0.1:8766",
+      "password": "demo",
+      "inputs": { "1": "Mini PC", "2": "UHD player" },
+      "home_input": 1
+    }
+  ]
+}
