@@ -94,6 +94,10 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/", get(|| async { shared::page::<Web>("index.html") }))
         .route("/web/{*path}", get(|Path(path): Path<String>| async move { shared::page::<Web>(&path) }))
+        // Browsers that opened the old Glide demo keep showing their saved copy
+        // of it at this address. They do still ask for this file, so it is
+        // where that copy gets cleared.
+        .route("/sw.js", get(|| async { shared::page::<Web>("clear-old-copy.js") }))
         .route("/ws", get(phone_socket))
         .with_state(remote);
     let listener = tokio::net::TcpListener::bind((Ipv4Addr::UNSPECIFIED, PORT)).await?;
