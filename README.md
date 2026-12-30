@@ -72,17 +72,16 @@ up on the phone by themselves:
 
     { "name": "Projector", "host": "projector.local", "password": "..." }
 
-## Work on it
+## Let Claude use the TV
 
-    cd apps && cargo test && cargo clippy --all-targets
-    cd os && nix flake check --no-build
+The hub speaks MCP, so Claude Code on the same computer can open apps, press buttons,
+type, switch inputs, arrange your apps, and look at the screen:
 
-Commit messages start with what they are: `feat:`, `fix:`, `docs:`, `refactor:`,
-`test:` or `chore:`, with the project in brackets if it's about one, as in
-`fix(tv-keys): stay in the row`.
+    claude mcp add --scope user --transport http couch http://localhost:8090/mcp
 
-The web pages are plain HTML, CSS and JavaScript, built into the programs. In debug
-builds they are read from disk, so a refresh is enough.
+Then ask for things like "put on something from my YouTube subscriptions" or "add
+Twitch to the TV". It only answers programs on the computer it runs on. Like phones, it
+can't choose programs to run, and it leaves password boxes to you.
 
 ## Set up the real thing
 
@@ -102,6 +101,10 @@ the NixOS install, and the d-pad on the actual streaming sites.
   home, and never open these ports to the internet.
 - Real passwords go in `esphome/secrets.yaml` and
   `~/.config/couchcommander/config.json`, none of which are in this repo.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

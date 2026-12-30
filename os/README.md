@@ -22,9 +22,5 @@ update breaks something.
 **Try it:** `test.bat` runs it in a virtual machine. **Install it:** `make-usb.bat`
 makes the USB stick. Both need Docker Desktop, and are explained in [the setup guide](../docs/setup.md).
 
-**Change it:** edit, then
-
-    git add -A && nix flake check --no-build
-
-and push. The mini PC installs what's on `main` that night. Nothing is ever changed by
+**Change it:** edit, check it as [CONTRIBUTING.md](../CONTRIBUTING.md) says, and push. The mini PC installs what's on `main` that night. Nothing is ever changed by
 hand on the machine itself, because the next update would undo it.

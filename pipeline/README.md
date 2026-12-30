@@ -40,12 +40,3 @@ itself.
    Worker's address with `/check` at the end, and leave the rest as it is.
 6. Once a build is good, put the Worker's address in `os/settings.nix` as `builds`,
    such as `"https://couchcommander-builds.NAME.workers.dev"`, without a slash at the end.
-
-## Work on it
-
-    npm install
-    npx tsc
-    npx wrangler deploy --dry-run
-
-What a build does is in `run.sh`. The version of NixOS is in `wrangler.jsonc` and has
-to match `os/flake.nix`.

@@ -76,7 +76,10 @@ Already installed. Needs a paid Claude plan.
     gh auth login
     gh repo clone martinezjandrew/couchcommander ~/couchcommander
     tmux new -A -s claude
+    claude mcp add --scope user --transport http couch http://localhost:8090/mcp
     cd ~/couchcommander && claude --remote-control "Mini PC"
+
+The `mcp add` line, once, lets it use the TV: open apps, press buttons, and see the screen.
 
 To sign in, press c to copy the link, open it on the laptop and paste the code
 back if it asks. Leave tmux with Ctrl+B, then D. Keep the sudo password, and use

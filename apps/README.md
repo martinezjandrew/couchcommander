@@ -8,8 +8,5 @@ The three Rust projects behind Couch Commander, in one Cargo workspace.
 - [remote](remote/README.md): the phone
 - [shared](shared/README.md): the messages between them
 
-`Cargo.toml` ties them together and `Cargo.lock` pins every library's exact version.
-
-    cargo test
-    cargo clippy --all-targets
-    cargo fmt
+`Cargo.toml` ties them together and `Cargo.lock` pins every library's exact version. How to
+test and format is in [CONTRIBUTING.md](../CONTRIBUTING.md).
