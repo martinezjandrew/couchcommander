@@ -69,7 +69,7 @@ in
     default_border none
     default_floating_border none
     output * bg #000000 solid_color
-    seat * hide_cursor 3000
+    seat * hide_cursor 2000
     focus_follows_mouse no
 
     workspace tv

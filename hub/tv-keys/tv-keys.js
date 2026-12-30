@@ -14,8 +14,17 @@
   const PLAYER_BUTTONS_FOR = 6000;   // ms without a key before they go away
   let target = null, before = null, lastBox = null, ring = null, controls = 0, left = false;
 
+  /* No pointer on a TV, except while something moves it. */
   const noPointer = document.createElement('style');
   noPointer.textContent = '*{cursor:none!important}';
+  let still;
+  function pointer(show) {
+    clearTimeout(still);
+    if (show) { noPointer.remove(); still = setTimeout(pointer, 2000); }
+    else if (!noPointer.isConnected) document.documentElement?.append(noPointer);
+  }
+  pointer(false);
+  addEventListener('DOMContentLoaded', () => pointer(false));
 
   /* The hub page has its own arrow keys. */
   const off = () => document.documentElement?.dataset.tvKeys === 'own';
@@ -65,6 +74,77 @@
     return r;
   }
 
+  /* The arrows a site puts on a row of thumbnails, to slide it along: 1 for the
+     one that goes right, -1 for left. A TV slides the row when you get to the
+     end of it, so nobody has to land on these. */
+  function slides(el) {
+    if (!el.matches('button,a,[role=button],[tabindex]') || el.querySelector('img,video')) return 0;
+    const says = (el.getAttribute('aria-label') || el.title || el.textContent || '').trim();
+    const names = `${el.className?.baseVal ?? el.className} ${el.id} ${el.dataset.testid || ''} ${el.dataset.uia || ''} ${el.dataset.aTarget || ''}`;
+    if (says.length > 40 || /episode|song|track|video|month|week|skip|volume|play|menu|profile/i.test(says)) return 0;
+    const named = /arrow|chevron|carousel|slick-|swiper|slider|handle(next|prev)|paginat|scroll-?(btn|button|left|right)|(next|prev)[-_]?(btn|button)|(btn|button)[-_]?(next|prev)/i.test(names);
+    const said = /^(see |show |scroll |slide |go )?(to )?(the )?(next|previous|prev|right|left|forward|back|more)( (slide|page|item|items|titles|shows|set|arrow|button))?$/i.test(says);
+    if (!said && !(named && says.length < 25)) return 0;
+    const all = `${says} ${names}`;
+    if (/prev|left|\bback\b/i.test(all)) return -1;
+    if (/next|right|forward|more/i.test(all)) return 1;
+    const r = el.getBoundingClientRect();
+    return r.left + r.width / 2 > innerWidth / 2 ? 1 : -1;
+  }
+  /* The arrow for the row this is in: look in ever bigger boxes around it. */
+  function arrowFor(el, dir) {
+    for (let box = up(el), i = 0; box && i < 14; box = up(box), i++) {
+      if (box === document.body || box.getBoundingClientRect().height > innerHeight * .95) return null;
+      for (const x of everything(box))
+        if (x.matches('button,a,[role=button],[tabindex]') && slides(x) === dir && x.getClientRects().length &&
+          !x.disabled && x.getAttribute('aria-disabled') !== 'true') return x;
+    }
+    return null;
+  }
+  /* Thumbnails that are waiting past the edge are often marked as hidden until
+     the row slides, so go by their place in the row. */
+  function neighbor(el, dir) {
+    for (let item = el, i = 0; item && i < 6; item = up(item), i++) {
+      let next = item;
+      while ((next = dir > 0 ? next.nextElementSibling : next.previousElementSibling)) {
+        if (next.tagName !== item.tagName || slides(next)) continue;
+        const inner = next.matches(PRESSABLE) ? next : [...everything(next)].find((x) => x.matches(PRESSABLE) && !slides(x));
+        if (!inner) continue;
+        const a = item.getBoundingClientRect(), b = next.getBoundingClientRect();
+        // Beside it in the same row, not the next row down
+        if (b.width && Math.abs(b.top - a.top) < a.height * .3 && (b.left - a.left) * dir > 0) return inner;
+        break;
+      }
+    }
+    return null;
+  }
+  const inView = (el) => { const r = el.getBoundingClientRect(); return r.left > -r.width * .15 && r.right < innerWidth + r.width * .15; };
+  let sliding = false;
+  /* Slide the row along, and highlight the next thumbnail once it's there. */
+  function slide(arrow, dir, next) {
+    const was = target, row = was.getBoundingClientRect();
+    sliding = true;
+    arrow.click();
+    let last = NaN, calm = 0, looks = 0;
+    const look = () => {
+      const ref = next?.isConnected ? next : was.isConnected ? was : null;
+      const x = ref ? Math.round(ref.getBoundingClientRect().left) : 0;
+      calm = x === last ? calm + 1 : 0; last = x;
+      // Give it a moment to start, then wait until it stops
+      if (++looks < 25 && (calm < 2 || looks < 5)) return setTimeout(look, 60);
+      sliding = false;
+      if (next?.isConnected && next.getClientRects().length && inView(next)) return select(next);
+      const inRow = candidates(0).filter(({ el, box }) => el !== was && onScreen(box) && inView(el) &&
+        Math.abs(box.top - row.top) < row.height * .4 && box.height > row.height * .5);
+      const now = was.isConnected ? was.getBoundingClientRect() : null;
+      const beyond = now ? inRow.filter(({ box }) => (box.left - now.left) * dir > 4) : [];
+      const pick = (beyond.length ? beyond : inRow).sort((a, b) => (a.box.left - b.box.left) * dir)[0];
+      if (pick) select(pick.el);
+      else if (next?.isConnected) select(next);
+    };
+    look();
+  }
+
   function candidates(reach) {
     let modal = null;
     const found = [];
@@ -75,6 +155,7 @@
     const list = [];
     for (const el of found) {
       if (modal && !within(el, modal)) continue;
+      if (slides(el)) continue;           // move() presses these itself
       const box = usable(el, reach);
       if (box) list.push({ el, box });
     }
@@ -159,7 +240,8 @@
       // Must really be in that direction, not just overlapping.
       if (ahead < -Math.min(dx ? from.width : from.height, dx ? box.width : box.height) * .6) continue;
       const side = dx ? gap(from.top, from.bottom, box.top, box.bottom) : gap(from.left, from.right, box.left, box.right);
-      if (dx && side > from.height * .5) continue;      // left and right stay in the row
+      // Left and right stay in the row: it has to be beside it, not just near
+      if (dx && Math.min(from.bottom, box.bottom) - Math.max(from.top, box.top) < Math.min(from.height, box.height) * .3 && target) continue;
       const s = Math.max(0, ahead) + side * 2.5 + (dx ? Math.abs(my) : Math.abs(box.left - from.left)) * .25;
       if (s < score) { score = s; best = el; }
     }
@@ -175,6 +257,7 @@
   }
 
   function move(d, retried) {
+    if (sliding) return;
     if (target && !(target.isConnected && usable(target, .5))) hideRing();
     if (!target) {
       const start = !lastBox && firstPick();
@@ -186,6 +269,16 @@
     }
     const from = target ? target.getBoundingClientRect() : { left: 0, right: innerWidth, top: innerHeight / 2, bottom: innerHeight / 2, width: innerWidth, height: 0 };
     const next = nearest(from, d, candidates(d[1] ? .7 : .4));
+    if (d[0] && target) {
+      const beside = neighbor(target, d[0]);
+      if (!next || !inView(next) || (beside && !inView(beside))) {
+        // Something nearer that is in view beats sliding the row
+        const closer = next && inView(next) && Math.abs(next.getBoundingClientRect().left - from.left) < from.width * 1.7 && next !== beside;
+        const arrow = !closer && arrowFor(target, d[0]);
+        if (arrow) return slide(arrow, d[0], beside);
+        if (!next && beside) return select(beside);
+      }
+    }
     if (next) return select(next);
     if (window !== top) return parent.postMessage({ tvKeysLeave: d }, '*');
     if (d[1] && !retried) {               // nothing that way: scroll, look again
@@ -273,7 +366,7 @@
     if (!e.isTrusted || off() || e.altKey || e.ctrlKey || e.metaKey) return;
     const d = DIR[e.key];
     const el = focused();
-    if (!noPointer.isConnected) document.documentElement.append(noPointer);
+    pointer(false);
     const take = () => { e.preventDefault(); e.stopImmediatePropagation(); };
 
     // The remote's full screen button. Firefox only lets a page go full screen
@@ -379,6 +472,14 @@
     }
     return null;
   }
+  /* The strip on the phone: scroll whatever fills the middle of the screen. */
+  function glide(by) {
+    const goes = (el) => el.scrollHeight > el.clientHeight + 4 && /auto|scroll|overlay/.test(getComputedStyle(el).overflowY);
+    let el = at(innerWidth / 2, innerHeight / 2);
+    while (el && !goes(el)) el = up(el);
+    if (target) { hideRing(); lastBox = { left: lastBox?.left ?? innerWidth * .25, top: innerHeight * .45 }; }
+    (el || document.scrollingElement || document.documentElement).scrollBy({ top: by * innerHeight, behavior: 'instant' });
+  }
   const words = (el) => (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
 
   /* Buttons worth having on the phone right now: skipping, the next episode,
@@ -441,6 +542,7 @@
 
   browser.runtime.onMessage.addListener((m) => {
     if (m.type === 'text') fill(m.text);
+    if (m.type === 'glide') glide(m.by);
     if (m.type === 'quick') { const el = quick.get(m.name); if (el?.isConnected) press(el); }
     if (m.type === 'code') showCode(m.code);
     if (m.type === 'play') {
@@ -456,5 +558,5 @@
   }
 
   /* Someone picked up the mouse: get out of the way. */
-  addEventListener('mousemove', (e) => { if (e.isTrusted && (e.movementX || e.movementY)) { noPointer.remove(); hideRing(); } }, true);
+  addEventListener('mousemove', (e) => { if (e.isTrusted && (e.movementX || e.movementY)) { pointer(true); hideRing(); } }, true);
 })();
