@@ -2,7 +2,12 @@
 #
 # NixOS keeps every version of the system next to the others, so "going back"
 # means starting the previous one. Your files and logins are not part of it.
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  settings,
+  ...
+}:
 let
   script =
     name: runtimeInputs:
@@ -16,12 +21,20 @@ let
     pkgs.procps
     pkgs.systemd
   ];
-  couch-update = script "couch-update" [
-    pkgs.git
-    pkgs.gnugrep
-    pkgs.nix
-    pkgs.systemd
-  ];
+  couch-update = pkgs.writeShellApplication {
+    name = "couch-update";
+    runtimeInputs = [
+      pkgs.curl
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.nix
+      pkgs.systemd
+    ];
+    text = ''
+      BUILDS=${lib.escapeShellArg settings.builds}
+    ''
+    + builtins.readFile ./commands/couch-update.sh;
+  };
   couch-rollback = script "couch-rollback" [
     pkgs.nix
     pkgs.nixos-rebuild

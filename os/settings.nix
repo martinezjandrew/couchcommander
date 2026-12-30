@@ -9,6 +9,10 @@
   # Once there is one here, SSH stops accepting passwords.
   sshKeys = [ ];
 
+  # Where updates come from: the address of your build server (see pipeline/).
+  # Empty means straight from GitHub, compiled on the mini PC itself.
+  builds = "";
+
   # Size of text on websites. 2.0 suits a 4K picture seen from the couch.
   textSize = 1.0;
 

@@ -1,25 +1,30 @@
 # Build pipeline
 
-Every merge to `main` is tested and built in a Cloudflare Container. The result
-goes to R2, and the mini PC downloads it from there.
+Builds Couch OS in a Cloudflare Container, so the mini PC only installs versions that
+are known to build, and doesn't have to compile anything big itself.
 
-    merge to main --> GitHub calls /check --> Worker --> container runs build.sh 
+    merge to main --> GitHub calls /check --> Worker --> container runs run.sh
                                                               |
     mini PC  <-- couch-update <-- Worker  <------------------ R2
 
-- One build runs at a time. Merges that land during a build go into the next one.
-- A failed build changes nothing: the newest good one stays on offer.
-- Every 10 minutes it also looks for itself, in case GitHub's call got lost.
-- `/check` needs no password. All it can do is build the newest commit on `main`,
-  and each commit builds once.
-- It holds no keys. The downloads are public, like the code.
+- **What it builds:** the hub and the remote with their tests, then the whole system
+  around them. It keeps only those two programs. The rest comes ready-made from NixOS.
+- **When:** right after a merge, and at most once a day when NixOS itself has updates.
+  Every 10 minutes it also looks for itself, in case GitHub's call got lost.
+- **One at a time.** Merges that land during a build go into the next one.
+- **A failed build changes nothing:** the mini PC stays on the newest good one.
+- **No keys or passwords.** `/check` is open, but can only build the newest `main`,
+  once. The downloads are public, like the code.
+
+Not here yet: the USB image.
 
 ## Set it up, once
 
-Containers need the Workers Paid plan. Nothing to install: Cloudflare builds and
-deploys this folder by itself.
+Containers need the Workers Paid plan. Cloudflare builds and deploys this folder by
+itself.
 
-1. In the Cloudflare dashboard, open R2 and turn it on.
+1. In the Cloudflare dashboard, open R2, turn it on, and make a bucket called
+   `couchcommander-builds`.
 2. Go to Workers & Pages, create a Worker from a Git repository, and pick
    `couchcommander`. Use these settings:
    - Name: `couchcommander-builds`
@@ -32,8 +37,9 @@ deploys this folder by itself.
 4. In Settings > Build, set the watch path to `pipeline/*`, so it only deploys
    again when this folder changes.
 5. On GitHub, go to the repository's Settings > Webhooks > Add webhook. Put in the
-   Worker's address with `/check` at the end, and leave the rest as it is. Now
-   builds start right after a merge.
+   Worker's address with `/check` at the end, and leave the rest as it is.
+6. Once a build is good, put the Worker's address in `os/settings.nix` as `builds`,
+   such as `"https://couchcommander-builds.NAME.workers.dev"`, without a slash at the end.
 
 ## Work on it
 
@@ -41,6 +47,5 @@ deploys this folder by itself.
     npx tsc
     npx wrangler deploy --dry-run
 
-What a build does is in `build.sh`, so changing that needs no deploy here.
-`run.sh` and the `Dockerfile` are the container around it. The Rust version is the
-newest one from when the container image was last built.
+What a build does is in `run.sh`. The version of NixOS is in `wrangler.jsonc` and has
+to match `os/flake.nix`.

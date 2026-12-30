@@ -116,7 +116,7 @@ working, set the router back to automatic. Never forward port 53.
   They are kept on the mini PC, in ~/.config/couchcommander/apps.json, and updates
   leave them alone.
 - **Updates:** every night at 5:00, by themselves: whatever is new on `main`, plus
-  NixOS fixes. It only restarts when there was something new, and skips the night
+  NixOS fixes. With a build server (`pipeline/`), only versions that built well. It only restarts when there was something new, and skips the night
   if something is playing. To do it now: `sudo couch-update`.
 - **After an update** it checks itself, and goes back to the last good version if
   something is broken.

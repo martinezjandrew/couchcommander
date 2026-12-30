@@ -4,9 +4,12 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
-  "vars": { "REPO": "https://github.com/martinezjandrew/couchcommander" },
+  "vars": {
+    "REPO": "martinezjandrew/couchcommander",
+    // The newest tested NixOS. Keep the version the same as in os/flake.nix
+    "NIXOS": "https://channels.nixos.org/nixos-26.11/git-revision"
+  },
   "triggers": { "crons": ["*/10 * * * *"] },
-  "rules": [{ "type": "Text", "globs": ["**/*.sh"], "fallthrough": false }],
   "r2_buckets": [{ "binding": "BUILDS", "bucket_name": "couchcommander-builds" }],
   "containers": [
     {
