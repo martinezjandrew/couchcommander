@@ -36,11 +36,11 @@
 
   # Everything that happens inside ends up in os-log.txt
   boot.kernelParams = [ "console=ttyS0" ];
-  services.journald.extraConfig = ''
-    ForwardToConsole=yes
-    TTYPath=/dev/ttyS0
-    MaxLevelConsole=info
-  '';
+  services.journald.settings.Journal = {
+    ForwardToConsole = true;
+    TTYPath = "/dev/ttyS0";
+    MaxLevelConsole = "info";
+  };
 
   users.users.${settings.user}.initialPassword = "test";
 
