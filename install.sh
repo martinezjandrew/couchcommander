@@ -1,6 +1,7 @@
 #!/bin/sh
 # Installs Couch Commander on Ubuntu or Debian: sudo sh install.sh
-# Safe to run again; do that after pulling a new version.
+# In a download from the pipeline it installs the servers that came with it. In a
+# copy of the code it builds them first. Safe to run again.
 #   --browser   only set up the TV's browser (used by the Docker demo)
 set -e
 cd "$(dirname "$0")"
@@ -10,10 +11,16 @@ WHO="${SUDO_USER:-}"
 if [ "$1" != --browser ]; then
   [ -n "$WHO" ] || { echo "Run it with sudo from your own account, not as root."; exit 1; }
   command -v firefox-esr >/dev/null || { echo "Install firefox-esr first, see SETUP.md stage 4."; exit 1; }
-  apt-get install -y build-essential xdotool
-  # Built as you, not as root
-  sudo -u "$WHO" -H sh -lc 'PATH="$HOME/.cargo/bin:$PATH"; command -v cargo >/dev/null || { echo "Install Rust first, see SETUP.md stage 4."; exit 1; }; cargo build --release --locked'
-  install -m 755 target/release/couch-hub target/release/couch-remote /usr/local/bin/
+  apt-get install -y xdotool
+  if [ -e couch-hub ]; then
+    BUILT=.
+  else
+    BUILT=target/release
+    apt-get install -y build-essential
+    # Built as you, not as root
+    sudo -u "$WHO" -H sh -lc 'PATH="$HOME/.cargo/bin:$PATH"; command -v cargo >/dev/null || { echo "Install Rust first: sudo apt install rustup && rustup default stable"; exit 1; }; cargo build --release --locked'
+  fi
+  install -m 755 "$BUILT/couch-hub" "$BUILT/couch-remote" /usr/local/bin/
 fi
 
 mkdir -p /opt/couchcommander /etc/firefox/policies
@@ -63,5 +70,7 @@ UNIT
 done
 systemctl --global enable couch-hub couch-remote
 printf '[Desktop Entry]\nType=Application\nName=Couch Commander\nExec=open-tv\n' > /etc/xdg/autostart/couchcommander.desktop
+# Which build this is, for couch-update
+if [ -e build ]; then install -m 644 build /opt/couchcommander/build; else rm -f /opt/couchcommander/build; fi
 echo
 echo "Installed. Restart the computer, and the home screen will open by itself."

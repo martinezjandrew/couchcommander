@@ -15,6 +15,9 @@ restart without the other. `shared/` holds the messages they send each other.
                             |                 |
                        presses keys      XIAO -> infrared -> HDMI switch
 
+Every merge to `main` is built on Cloudflare, and the mini PC gets it with
+`couch-update`. See [pipeline/README.md](pipeline/README.md).
+
 Also here: firmware config for the infrared sender (`esphome/`), and Pi-hole and
 Home Assistant (`docker-compose.yml`).
 

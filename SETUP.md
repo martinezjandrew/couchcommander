@@ -127,11 +127,16 @@ which makes websites work with the d-pad:
     echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" | sudo tee /etc/apt/sources.list.d/mozilla.list > /dev/null
     sudo apt update && sudo apt install -y firefox-esr
 
-Then Rust, and Couch Commander itself. The first build takes a few minutes:
+Then Couch Commander itself. The build pipeline (see pipeline/README.md) shows its
+own address on its page. Use that here:
+
+    curl -fsSL https://YOUR-BUILDS-ADDRESS/install | sh
+    nano ~/.config/couchcommander/config.json
+
+No pipeline? Build it on the mini PC instead of the first line:
 
     sudo apt install -y rustup && rustup default stable
     cd ~/couchcommander && sudo sh install.sh
-    nano ~/.config/couchcommander/config.json
 
 In that file, put in the web_password you chose for the XIAO and name your
 inputs. No XIAO yet? Replace the contents with {} for now. Any other buttons you
@@ -144,7 +149,8 @@ once, using the Keyboard and Mouse buttons on the phone.
 
 - **Change the apps:** edit ~/.config/couchcommander/apps.json, then press Home on
   the phone.
-- **After a git pull:** sudo sh install.sh, then restart.
+- **Get the newest build:** couch-update, then restart. To go back to build 12:
+  couch-update 12
 - **Something wrong?** systemctl --user status couch-hub couch-remote, and
   journalctl --user -u couch-hub -u couch-remote -n 50
 - **Forget all paired phones:** rm ~/.local/share/couchcommander/phones.json

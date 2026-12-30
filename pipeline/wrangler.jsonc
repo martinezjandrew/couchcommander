@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "couchcommander-builds",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": { "REPO": "https://github.com/martinezjandrew/couchcommander" },
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "rules": [{ "type": "Text", "globs": ["**/*.sh"], "fallthrough": false }],
+  "r2_buckets": [{ "binding": "BUILDS", "bucket_name": "couchcommander-builds" }],
+  "containers": [
+    {
+      "class_name": "Builder",
+      "scheduling_policy": "durable_object",
+      "images": { "base": { "dockerfile": "./Dockerfile" } }
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "BUILDER", "class_name": "Builder" }] },
+  "exports": { "Builder": { "type": "durable-object", "storage": "sqlite" } }
+}
