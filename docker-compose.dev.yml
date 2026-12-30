@@ -11,11 +11,11 @@ name: homelab-dev
 
 services:
   demo:                     # living room: http://localhost:8766
-    build:                  # phone remote: http://LAPTOP-IP:8765 (same Wi-Fi)
+    build:                  # phone remote: http://LAPTOP-IP:8800 (same Wi-Fi)
       context: .
       dockerfile: demo/Dockerfile
     ports:
-      - "8765:8765"             # the remote, open to your home network
+      - "8800:8800"             # the remote, open to your home network
       - "127.0.0.1:8766:8766"   # the rest is for this laptop only
       - "127.0.0.1:8090:8090"
       - "127.0.0.1:6080:6080"

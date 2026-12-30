@@ -11,7 +11,7 @@ A home theater you run from your phone. No mouse, no pile of remotes.
 They are two small Rust servers that talk over one local connection, so either can
 restart without the other. `shared/` holds the messages they send each other.
 
-    phone  --Wi-Fi-->  remote :8765  -->  hub :8090  -->  Firefox on the TV
+    phone  --Wi-Fi-->  remote :8800  -->  hub :8090  -->  Firefox on the TV
                             |                 |
                        presses keys      XIAO -> infrared -> HDMI switch
 
@@ -25,7 +25,7 @@ Needs Docker Desktop. On Windows, double-click `start-demo.bat`. Anywhere else:
     docker compose -f docker-compose.dev.yml up -d --build demo
 
 Open http://localhost:8766 for a pretend living room. Open
-http://YOUR-COMPUTER-IP:8765 on a phone on the same Wi-Fi, and type the 4 digits
+http://YOUR-COMPUTER-IP:8800 on a phone on the same Wi-Fi, and type the 4 digits
 the TV shows.
 
 ## Add an app

@@ -66,7 +66,7 @@ Off takes two presses of Power within 15 seconds.
 | Service | Address |
 |---|---|
 | Switch page | http://hdmi-switch.local |
-| Couch Commander remote | http://MINI-PC-IP:8765 |
+| Couch Commander remote | http://MINI-PC-IP:8800 |
 | Couch Commander hub | http://localhost:8090, on the mini PC only |
 | Pi-hole | http://MINI-PC-IP:8080/admin |
 | Home Assistant | http://MINI-PC-IP:8123 |

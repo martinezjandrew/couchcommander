@@ -31,7 +31,7 @@ goto end
 :ready
 set "IP="
 for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1).IPv4Address.IPAddress"`) do set "IP=%%i"
-if defined IP set "COUCH_URL=http://%IP%:8765"
+if defined IP set "COUCH_URL=http://%IP%:8800"
 
 echo Stopping any older demo...
 docker ps -a >> demo-log.txt 2>&1
@@ -47,11 +47,11 @@ echo Checking that it answers...
 set tries=0
 :check
 timeout /t 2 /nobreak >nul
-curl.exe -s -m 3 http://127.0.0.1:8765/ > "%TEMP%\couch-page.txt" 2>nul
+curl.exe -s -m 3 http://127.0.0.1:8800/ > "%TEMP%\couch-page.txt" 2>nul
 findstr /c:"Couch Commander" "%TEMP%\couch-page.txt" >nul && goto running
 set /a tries+=1
 if %tries% lss 15 goto check
-echo The new remote is not answering on port 8765. >> demo-log.txt
+echo The new remote is not answering on port 8800. >> demo-log.txt
 findstr /i "<title" "%TEMP%\couch-page.txt" >> demo-log.txt
 goto failed
 
@@ -63,7 +63,7 @@ echo ============================================================
 echo   Couch Commander is running.
 echo   On your phone, on the same Wi-Fi, open:
 echo.
-echo       http://%IP%:8765
+echo       http://%IP%:8800
 echo.
 echo   The pretend living room is opening on this laptop.
 echo   The home screen by itself: http://localhost:8090

@@ -29,5 +29,5 @@ RUN sed -i 's/\r$//' install.sh demo/start.sh \
     && useradd -m demo
 USER demo
 ENV HOME=/home/demo COUCH_HUB_HOST=0.0.0.0 COUCH_APPS=/app/hub/apps.json
-EXPOSE 6080 8090 8765 8766
+EXPOSE 6080 8090 8800 8766
 CMD ["sh", "demo/start.sh"]
