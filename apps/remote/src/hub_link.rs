@@ -91,7 +91,7 @@ fn heard(remote: &Remote, message: FromHub) {
     match message {
         FromHub::Key { key } => remote.keys.act(Act::Press(key)),
         FromHub::State(state) => remote.hub.set_state(|s| *s = *state),
-        notice @ FromHub::Notice { .. } => {
+        notice @ (FromHub::Notice { .. } | FromHub::Heard { .. }) => {
             let _ = remote.hub.phones.send(text(notice));
         }
     }

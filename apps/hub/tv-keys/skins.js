@@ -13,12 +13,20 @@
      start   what to highlight first, best one first
      quick   buttons for the phone, by the name they get there
      css     anything else
+     title   where the player shows the title, then the episode
+     episode the episode, if that is somewhere else
+     keep    the parts after the ? that say which video it is. The rest is dropped
+     hash    true if the part after the # says which video it is
+     time    the part after the ? that says where to start
+     single  videos here aren't episodes of something
+     music   nothing here is for Continue watching
 
    To add a service: copy one, change it, open the site, done. */
 const PLAY = 'a[aria-label^="Play" i],button[aria-label^="Play" i],a[aria-label^="Resume" i],button[aria-label^="Resume" i],a[aria-label^="Watch" i],button[aria-label^="Watch" i]';
 const SKINS = [
   {
     name: 'Netflix', hosts: ['netflix.com'],
+    title: ['[data-uia="video-title"]'],
     hide: ['.member-footer', '.footer-wrapper', '[data-uia="footer"]'],
     start: ['.profile-link', '[data-uia="play-button"]', '.billboard-links a', '.slider-item a'],
     quick: {
@@ -30,11 +38,12 @@ const SKINS = [
   },
   {
     name: 'YouTube TV', hosts: ['tv.youtube.com'],
+    title: ['.ytp-title-text'],
     start: [PLAY, 'ytu-endpoint a', 'a[href^="watch"]'],
     quick: { 'Skip ad': ['.ytp-ad-skip-button-modern', '.ytp-skip-ad-button', '.ytp-ad-skip-button'] },
   },
   {
-    name: 'YouTube Music', hosts: ['music.youtube.com'], width: 1100,
+    name: 'YouTube Music', hosts: ['music.youtube.com'], width: 1100, music: true,
     start: ['ytmusic-two-row-item-renderer a', 'ytmusic-responsive-list-item-renderer a'],
     quick: {
       Previous: ['ytmusic-player-bar .previous-button', 'ytmusic-player-bar [aria-label="Previous"]'],
@@ -42,7 +51,7 @@ const SKINS = [
     },
   },
   {
-    name: 'YouTube', hosts: ['youtube.com'], width: 1200,
+    name: 'YouTube', hosts: ['youtube.com'], width: 1200, keep: ['v'], time: 't', single: true,
     hide: ['ytd-guide-renderer #footer', 'ytd-mini-guide-renderer', 'ytd-merch-shelf-renderer', '#comments', 'tp-yt-paper-toast'],
     css: 'ytd-app{--ytd-mini-guide-width:0px!important}ytd-page-manager{margin-left:0!important}',
     start: ['ytd-rich-item-renderer a#thumbnail', 'ytd-rich-item-renderer a[href^="/watch"]', 'ytd-video-renderer a#thumbnail'],
@@ -53,24 +62,28 @@ const SKINS = [
   },
   {
     name: 'Disney+', hosts: ['disneyplus.com'], shadow: true,
+    title: ['.title-field', '[data-testid="player-title"]'], episode: ['.subtitle-field'],
     hide: ['footer', '#app_footer'],
     start: ['[data-testid="profile-avatar"]', '[data-testid*="play" i]', PLAY, 'a[data-testid="set-item"]'],
     quick: { 'Skip intro': ['.skip__button', 'button.skip-button'] },
   },
   {
     name: 'Hulu', hosts: ['hulu.com'],
+    title: ['.PlayerMetadata__titleText', '[data-testid="player-metadata-title"]'], episode: ['.PlayerMetadata__subTitle'],
     hide: ['footer', '.Footer', '.GlobalFooter'],
     start: ['[data-testid*="profile" i]', '[data-testid*="play" i]', PLAY],
     quick: { 'Skip intro': ['.SkipButton__button', '[data-testid="skip-button"]'], 'Next episode': ['.EndCardButton', '[data-testid="up-next-button"]'] },
   },
   {
     name: 'HBO Max', hosts: ['hbomax.com', 'max.com'], shadow: true,
+    title: ['[data-testid="player-ux-asset-title"]'], episode: ['[data-testid="player-ux-asset-subtitle"]', '[data-testid="player-ux-season-episode"]'],
     hide: ['footer', '[data-testid="footer"]'],
     start: ['[data-testid*="profile" i] button', '[data-testid*="hero" i] a', PLAY, '[data-testid*="tile" i] a'],
     quick: { 'Skip intro': ['[data-testid="player-ux-skip-button"]'], 'Next episode': ['[data-testid="player-ux-up-next-button"]'] },
   },
   {
     name: 'Prime Video', hosts: ['amazon.com', 'primevideo.com'], path: /^\/(gp\/video|video|detail|region|storefront|$)/,
+    title: ['.atvwebplayersdk-title-text'], episode: ['.atvwebplayersdk-subtitle-text'],
     hide: ['#navFooter', '#rhf', '#nav-main', '#nav-subnav', 'footer', '[data-testid="footer"]'],
     start: ['[data-testid*="profile" i] a', '[data-testid="play-button"]', '[data-testid*="play" i]', PLAY],
     quick: {
@@ -96,7 +109,7 @@ const SKINS = [
     quick: { 'Skip intro': ['[data-testid="skip-button"]', '.playback-skip-button'], 'Next episode': ['[data-testid="playback-binge-button"]'] },
   },
   {
-    name: 'Twitch', hosts: ['twitch.tv'], width: 1200,
+    name: 'Twitch', hosts: ['twitch.tv'], width: 1200, single: true,
     hide: ['.side-nav', '[data-a-target="side-nav-bar"]', '[data-a-target="right-column-chat-bar"]', '.right-column', '.consent-banner'],
     start: ['[data-a-target="preview-card-image-link"]', '[data-a-target="home-live-overlay-button"]', 'article a'],
     quick: { 'Start watching': ['[data-a-target="content-classification-gate-overlay-start-watching-button"]', '[data-a-target="player-overlay-mature-accept"]'] },
@@ -119,13 +132,13 @@ const SKINS = [
     start: ['[class*="channelListItem" i]', '[data-testid*="channel" i]', PLAY, 'a[href*="/live-tv/"]'],
   },
   {
-    name: 'Plex', hosts: ['plex.tv'],
+    name: 'Plex', hosts: ['plex.tv'], hash: true,
     hide: ['[class*="PromoBanner" i]'],
     start: ['[data-testid="preplay-play"]', '[data-testid="cellItem"] a', '[class*="MetadataPosterCard"] a', PLAY],
     quick: { 'Skip intro': ['[class*="AudioVideoFullPlayer-overlayButton"]', 'button[class*="overlayButton" i]'] },
   },
   {
-    name: 'Spotify', hosts: ['spotify.com'], width: 1100,
+    name: 'Spotify', hosts: ['spotify.com'], width: 1100, music: true,
     hide: ['footer', '[data-testid="download-button"]', 'a[href="/download"]'],
     start: ['[data-testid="card-click-handler"]', '[data-testid="play-button"]', '[data-testid*="shortcut" i] a'],
     quick: { Previous: ['[data-testid="control-button-skip-back"]'], 'Next song': ['[data-testid="control-button-skip-forward"]'] },

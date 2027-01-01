@@ -480,6 +480,34 @@
     if (target) { hideRing(); lastBox = { left: lastBox?.left ?? innerWidth * .25, top: innerHeight * .45 }; }
     (el || document.scrollingElement || document.documentElement).scrollBy({ top: by * innerHeight, behavior: 'instant' });
   }
+  // ── what's playing ──────────────────────────────────────────────────
+  /* Every few seconds while a big video plays. The hub decides what is worth
+     remembering. Titles often show only with the player's buttons, so one that
+     was seen once counts for the whole video. */
+  let seconds = 0, sent = 0, playing = '', known = null;
+  function notice() {
+    const { video } = player(), r = video?.getBoundingClientRect();
+    if (off() || skin?.music || !video || video.paused || !Number.isFinite(video.duration)) return;
+    if (r.width * r.height < innerWidth * innerHeight * .3) return;
+    const id = location.href + Math.round(video.duration);
+    if (id !== playing) { playing = id; seconds = sent = 0; known = null; }
+    seconds += 5;
+    const now = nowPlaying(skin, find);
+    if (!known || now.certain || !known.certain) known = now;
+    if (seconds - sent < 15 && seconds !== 10) return;
+    sent = seconds;
+    tell({ type: 'watching', ...known, watched: seconds, position: video.currentTime, length: video.duration });
+  }
+  setInterval(notice, 5000);
+
+  /* Types into the site's own search box, which may take a while to appear. */
+  function searchFor(text, tries = 24) {
+    const box = [...everything(document)].find((el) => isText(el) && usable(el, 0) && (el.type === 'search' ||
+      /search/i.test(`${el.getAttribute('role')} ${el.getAttribute('aria-label')} ${el.placeholder} ${el.name} ${el.id} ${el.dataset.testid}`)));
+    if (box) { select(box); box.focus(); fill(text); }
+    else if (tries) setTimeout(() => searchFor(text, tries - 1), 500);
+  }
+
   const words = (el) => (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
 
   /* Buttons worth having on the phone right now: skipping, the next episode,
@@ -545,15 +573,20 @@
     if (m.type === 'glide') glide(m.by);
     if (m.type === 'quick') { const el = quick.get(m.name); if (el?.isConnected) press(el); }
     if (m.type === 'code') showCode(m.code);
+    if (m.type === 'read')
+      return Promise.resolve(describe(skin, find, candidates(0).map(({ el }) => el), target, player().video, m.find));
     if (m.type === 'play') {
       const media = player().video || document.querySelector('audio');
       if (!media || !media.readyState) return Promise.resolve(false);
-      media.paused ? media.play() : media.pause();
+      if (media.paused ? m.want !== false : m.want !== true) media.paused ? media.play() : media.pause();
       return Promise.resolve(true);
     }
   });
   if (window === top) {
-    const ask = () => browser.runtime.sendMessage('code?').then((c) => c && showCode(c)).catch(() => {});
+    const ask = () => {
+      browser.runtime.sendMessage('code?').then((c) => c && showCode(c)).catch(() => {});
+      browser.runtime.sendMessage('search?').then((text) => text && searchFor(text)).catch(() => {});
+    };
     document.readyState === 'loading' ? addEventListener('DOMContentLoaded', ask) : ask();
   }
 

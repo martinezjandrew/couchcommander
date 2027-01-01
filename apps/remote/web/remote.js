@@ -41,6 +41,7 @@ const on = {
     if (m.bad) saving = false;
     if (inForm) $('#appwrong').textContent = m.text; else toast(m.text, m.bad);
   },
+  heard,
   state(m) {
     state = m; draw();
     if (saving) { saving = false; pane('list'); }
@@ -68,10 +69,12 @@ function draw() {
       return b;
     }));
   }
-  const names = JSON.stringify(state.apps);
+  const watching = state.watching || [];
+  drawWatched(watching);
+  const names = JSON.stringify([state.apps, !!watching.length]);
   if ($('#apps').dataset.names !== names) {
     $('#apps').dataset.names = names;
-    $('#apps').replaceChildren(...state.apps.map((a) => {
+    $('#apps').replaceChildren(...(watching.length ? [Object.assign(make('button', 'Continue watching'), { id: 'more-tv', onclick: () => { $('#watched').hidden = false; } })] : []), ...state.apps.map((a) => {
       const b = document.createElement('button');
       b.textContent = a.name;
       b.style.setProperty('--app', a.color || '#3a3a3a');
@@ -100,7 +103,7 @@ function draw() {
   }));
   // A text box was picked on the TV: bring up the keyboard, once per box.
   const box = state.editing;
-  if (box && box.id !== boxFor) { boxFor = box.id; showTyping(true); }
+  if (box && box.id !== boxFor) { boxFor = box.id; if ($('#saying').hidden) showTyping(true); }
   if (!box && boxFor !== null) { boxFor = null; if (!keyboardOn) showTyping(false); }
 }
 
@@ -314,6 +317,76 @@ $('#addsite').onclick = () => showApp({ was: null, name: '', color: '#3a3a3a', u
 $('#addinput').onclick = () => showApp({ was: null, name: '', color: '#9a5210', input: 2 });
 all('[data-to]').forEach((b) => { b.onclick = () => pane(b.dataset.to); });
 all('[data-shut]').forEach((b) => { b.onclick = () => { $('#edit').hidden = true; }; });
+
+// ── continue watching ──
+function drawWatched(list) {
+  $('#remember').textContent = state.history ? 'Remember what I watch: on' : 'Remember what I watch: off';
+  $('#remember').setAttribute('aria-pressed', !!state.history);
+  if (!list.length) $('#watched').hidden = true;
+  const now = JSON.stringify(list);
+  if ($('#unfinished').dataset.now === now) return;
+  $('#unfinished').dataset.now = now;
+  $('#unfinished').replaceChildren(...list.map((w) => {
+    const row = make('li'), go = make('button'), text = make('span'), bar = make('i'), drop = make('button', '×');
+    text.append(make('b', w.title), make('small', [w.on, w.detail].filter((t) => t && t !== w.title).join(' · ')));
+    bar.style.width = `${w.progress * 100}%`;
+    go.style.setProperty('--app', w.color || '#3a3a3a');
+    go.append(text, bar);
+    go.onclick = () => { send('resume', { id: w.id }); toast(`Opening ${w.title}`); $('#watched').hidden = true; };
+    drop.setAttribute('aria-label', `Forget ${w.title}`);
+    drop.onclick = () => send('forget', { id: w.id });
+    row.append(go, drop);
+    return row;
+  }));
+}
+$('#forgetall').onclick = () => send('forget', { id: null });
+$('#shutwatched').onclick = () => { $('#watched').hidden = true; };
+$('#remember').onclick = () => send('history', { on: !state.history });
+
+// ── saying things ──
+// The keyboard's microphone types whole words at once. When that stops for a
+// moment the sentence is over. Someone typing letters has to press Send.
+const words = $('#words');
+let pause, dictated = false, spoken = '';
+function tell(text) {
+  clearTimeout(pause);
+  dictated = false;
+  if (!text.trim()) return;
+  $('#choices').replaceChildren();
+  $('#heard').textContent = 'One moment';
+  $('#heard').classList.remove('bad');
+  send('say', { text });
+}
+function heard(m) {
+  if ($('#saying').hidden) return;
+  $('#heard').textContent = m.text;
+  $('#heard').classList.toggle('bad', !m.ok);
+  $('#choices').replaceChildren(...m.choices.map((c) => {
+    const b = make('button', c.label);
+    b.type = 'button';
+    b.onclick = () => tell(c.say);
+    return b;
+  }));
+  // What went wrong stays, to fix a word and try again
+  if (m.ok) words.value = spoken = '';
+}
+words.oninput = () => {
+  clearTimeout(pause);
+  if (words.value.length - spoken.length > 1) dictated = true;
+  spoken = words.value;
+  if (dictated && spoken.trim()) pause = setTimeout(() => tell(words.value), 1500);
+};
+$('#saying').onsubmit = (e) => { e.preventDefault(); tell(words.value); };
+$('#talk').onclick = () => {
+  $('#shut').onclick();
+  $('#heard').textContent = 'Tap the microphone on your keyboard, or type';
+  $('#heard').classList.remove('bad');
+  $('#choices').replaceChildren();
+  words.value = spoken = '';
+  $('#saying').hidden = false;
+  words.focus();
+};
+$('#hush').onclick = () => { clearTimeout(pause); $('#saying').hidden = true; words.blur(); };
 
 // ── scroll strip ──
 // Like a scroll bar: drag down to go down. Let go while moving and it runs on.

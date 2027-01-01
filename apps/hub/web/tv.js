@@ -1,7 +1,7 @@
-/* The TV home screen. Its tiles are the hub's apps.json. */
+/* The TV home screen: the hub's apps.json, and what was being watched. */
 const $ = (s) => document.querySelector(s);
 const tiles = $('#tiles'), line = $('#line');
-let apps = [], quiet;
+let apps = [], watching = [], quiet;
 
 const tick = () => {
   const now = new Date();
@@ -25,7 +25,7 @@ function connect() {
   hub.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === 'notice') say(m.text, m.bad, 8000);
-    if (m.type === 'apps') load();        // someone changed them on a phone
+    if (m.type === 'apps') load();        // someone changed something on a phone
     if (m.type === 'remote') {            // no phone yet: show where to get the remote
       $('#scan').hidden = m.paired;
       $('#qr').src = `/qr.svg?${encodeURIComponent(m.url)}`;
@@ -82,6 +82,47 @@ function draw() {
   focus(all()[apps.findIndex((a) => a.name === last)] || all()[0]);
 }
 
+/* One row of things that aren't finished, in the order they were on. */
+const cards = $('#cards');
+function drawWatching() {
+  $('#watching').hidden = !watching.length;
+  document.body.classList.toggle('more', !!watching.length);
+  cards.replaceChildren(...watching.map((w) => {
+    const el = document.createElement('button');
+    el.className = 'card';
+    el.style.setProperty('--c', w.color || '#3a3a3a');
+    if (w.picture) {
+      const img = Object.assign(new Image(), { referrerPolicy: 'no-referrer', alt: '', src: w.picture });
+      img.onerror = () => img.remove();
+      el.append(img);
+    }
+    const b = document.createElement('b'), small = document.createElement('small'), bar = document.createElement('i');
+    b.textContent = w.title;
+    small.textContent = [w.on, w.detail].filter((t) => t && t !== w.title).join(' · ');
+    bar.style.width = `${w.progress * 100}%`;
+    el.append(b, small, bar);
+    el.onclick = () => {
+      if (hub.readyState !== 1) return say('The hub is not running', true, 8000);
+      hub.send(JSON.stringify({ type: 'resume', id: w.id }));
+      say(`Opening ${w.title}…`, false, 6000);
+    };
+    el.onmousemove = (e) => { if ((e.movementX || e.movementY) && document.activeElement !== el) focus(el); };
+    el.onfocus = () => {
+      document.documentElement.style.setProperty('--lit', w.color || '#3a3a3a');
+      const edge = cards.parentElement.clientWidth - 2 * cards.offsetLeft;
+      cards.style.transform = `translateX(${-Math.max(0, el.offsetLeft + el.offsetWidth - edge)}px)`;
+      cards.parentElement.scrollLeft = 0;
+      say('');
+    };
+    return el;
+  }));
+}
+/* Up and down between the two: whatever is closest sideways. */
+function across(from, list) {
+  const x = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+  return [...list].filter((el) => x(el) > 0 && x(el) < innerWidth).sort((a, b) => Math.abs(x(a) - x(from)) - Math.abs(x(b) - x(from)))[0];
+}
+
 /* Arrow keys: the nearest tile in that direction. Past the last column is the
    next page, on the same row. */
 const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -91,6 +132,15 @@ addEventListener('keydown', (e) => {
   if (!d || e.altKey || e.ctrlKey || e.metaKey) return;
   e.preventDefault();
   const from = document.activeElement;
+  if (from?.parentElement === cards) {
+    if (d[0]) return focus(d[0] > 0 ? from.nextElementSibling : from.previousElementSibling);
+    if (d[1] < 0) {
+      const here = [...track.children].find((page) => Math.abs(page.getBoundingClientRect().left) < innerWidth / 2);
+      const bottom = Math.max(...[...here.children].map((el) => el.offsetTop));
+      focus(across(from, [...here.children].filter((el) => el.offsetTop === bottom)));
+    }
+    return;
+  }
   if (!all().includes(from)) return focus(all()[0]);
   const mid = (el) => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2];
   const [x, y] = mid(from);
@@ -106,6 +156,7 @@ addEventListener('keydown', (e) => {
     const off = (el) => Math.abs(mid(el)[1] - y) * 100 - mid(el)[0] * -d[0];
     best = page && [...page.children].sort((a, b) => off(a) - off(b))[0];
   }
+  if (!best && d[1] > 0) best = across(from, cards.children);
   focus(best);
 });
 /* No pointer on the TV, except while something moves it. */
@@ -117,12 +168,15 @@ addEventListener('mousemove', (e) => {
   still = setTimeout(() => document.body.classList.remove('mouse'), 2000);
 });
 /* A page brought back by the browser's Back button can lose its focus. */
-addEventListener('pageshow', () => { if (apps.length && !tiles.contains(document.activeElement)) focus(all()[0]); });
+addEventListener('pageshow', (e) => {
+  if (e.persisted) load();
+  else if (apps.length && document.activeElement === document.body) focus(all()[0]);
+});
 
 function load() {
   fetch('/data').then((r) => r.json()).then((c) => {
     if (c.error) return say(c.error, true);
-    apps = c.apps; draw();
+    apps = c.apps; watching = c.watching; draw(); drawWatching();
   }).catch(() => say('The hub is not running', true));
 }
 load();

@@ -11,6 +11,9 @@ they go through the [remote](../remote/README.md).
 | `src/main.rs` | The web server, and who may connect |
 | `src/hub.rs` | What's on, and everything that changes it |
 | `src/files.rs` | `apps.json` and `config.json`: reading, checking, saving |
+| `src/history.rs` | Continue watching |
+| `src/voice.rs` | Turns "open Netflix" into something to do |
+| `src/search.rs` | How to search each service |
 | `src/mcp.rs` | What Claude can do, at `/mcp` |
 | `src/devices.rs` | The infrared boxes (ESPHome) |
 | `web/` | The home screen |

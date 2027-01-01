@@ -58,11 +58,29 @@ header div{min-width:0}
 #apps button:active{filter:brightness(1.35);background:var(--app)}
 
 .sheet{position:fixed;inset:auto 0 0;z-index:2;background:#141211;border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 14px);box-shadow:0 0 0 100vmax #000a;display:grid;gap:12px}
-#typing{box-shadow:0 -1px 0 #45403d}
-#typing label{font-size:15px;color:var(--dim)}
-#typing div{display:flex;gap:8px}
-#box{flex:1;min-width:0;height:52px;padding:0 14px;background:var(--key2);-webkit-user-select:text;user-select:text}
-#go{background:var(--text);color:#000;font-weight:700}
+.sheet>*{min-width:0}
+#typing,#saying{box-shadow:0 -1px 0 #45403d}
+#typing label,#saying label{font-size:15px;color:var(--dim)}
+#typing div,#saying div{display:flex;gap:8px}
+#box,#words{flex:1;min-width:0;height:52px;padding:0 14px;background:var(--key2);-webkit-user-select:text;user-select:text}
+#go,#tell{background:var(--text);color:#000;font-weight:700}
+#saying label{color:var(--text)!important}
+#heard.bad{color:#ffb4a6!important}
+#choices{flex-wrap:wrap}
+#choices:empty{display:none!important}
+#choices button{min-height:46px;background:var(--key2)}
+#talk{flex:1.7!important;color:var(--text)}
+#talk svg{width:19px;height:19px}
+.toggles button{padding:0 8px;white-space:nowrap}
+#unfinished{list-style:none;padding:0;display:grid;gap:8px}
+#unfinished li{display:grid;grid-template-columns:1fr 52px;gap:6px}
+#unfinished li button:first-child{position:relative;overflow:hidden;background:var(--app);justify-content:flex-start;text-align:left;min-width:0;min-height:64px}
+#unfinished span{display:grid;min-width:0}
+#unfinished b,#unfinished small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#unfinished small{font-size:14px;opacity:.85}
+#unfinished i{position:absolute;left:0;bottom:0;height:4px;background:#fff}
+#unfinished li button:last-child{font-size:26px}
+#apps #more-tv{background:var(--text);color:#000}
 #inputlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #inputlist button{background:var(--key2);justify-content:flex-start}
 #inputlist [aria-pressed=true]{background:var(--text);color:#000}

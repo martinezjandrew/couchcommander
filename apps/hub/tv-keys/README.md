@@ -13,6 +13,7 @@ A Firefox add-on that makes ordinary websites work with arrows, OK and Back.
 | | |
 |---|---|
 | `tv-keys.js` | The highlight, moving, video keys. Runs in every page |
+| `watching.js` | What is playing, and describing a page to Claude |
 | `skins.js` | One entry per service. Its first lines explain each field |
 | `background.js` | The line to the hub |
 

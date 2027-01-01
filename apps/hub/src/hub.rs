@@ -4,21 +4,28 @@ use std::{
     collections::HashMap,
     process::Stdio,
     sync::{Arc, Mutex, MutexGuard},
+    time::Duration,
 };
 
 use anyhow::{Context, Result, anyhow, bail};
 use serde::Deserialize;
 use serde_json::json;
-use shared::{AppButton, AppEdit, FromHub, Input, State, TextBox, ToHub};
+use shared::{AppButton, AppEdit, Choice, FromHub, Input, State, TextBox, ToHub, Watching};
 use tokio::{
     process::Command,
-    sync::broadcast::{self, Receiver, Sender},
+    sync::{
+        broadcast::{self, Receiver, Sender},
+        oneshot,
+    },
 };
 use url::Url;
 
 use crate::{
     devices,
-    files::{self, Device},
+    files::{self, App, Device},
+    history::{History, Playing},
+    search,
+    voice::{self, Does},
 };
 
 pub const PORT: u16 = 8090;
@@ -35,6 +42,16 @@ pub enum FromTv {
     },
     /// Play was asked for, but the page has nothing to play.
     Unplayed,
+    /// Sent every few seconds while a video plays.
+    Watching(Playing),
+    Resume {
+        id: String,
+    },
+    /// Answers read_page.
+    Read {
+        id: u64,
+        page: serde_json::Value,
+    },
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -55,6 +72,9 @@ struct Now {
     code: Option<String>,
     /// Buttons by box, and whether the box is answering.
     boxes: HashMap<String, (Vec<String>, bool)>,
+    /// Who is waiting for a page to describe itself.
+    reading: HashMap<u64, oneshot::Sender<serde_json::Value>>,
+    reads: u64,
 }
 
 pub struct Hub {
@@ -63,6 +83,7 @@ pub struct Hub {
     add_ons: Sender<String>,
     remotes: Sender<String>,
     now: Mutex<Now>,
+    history: Mutex<History>,
 }
 
 type Joined = (Vec<String>, Receiver<String>);
@@ -76,6 +97,7 @@ impl Hub {
             add_ons: feed(),
             remotes: feed(),
             now: Mutex::default(),
+            history: Mutex::new(History::load()),
         }
     }
 
@@ -143,6 +165,8 @@ impl Hub {
         let apps = files::apps().unwrap_or_default();
         let devices = files::config().map(|c| c.devices).unwrap_or_default();
         let switch = devices.iter().find(|d| !d.inputs.is_empty());
+        let watching = self.watching(&apps);
+        let history = self.history().on;
         let now = self.now();
 
         let home = switch.and_then(|s| s.home_input);
@@ -197,7 +221,69 @@ impl Hub {
                     }
                 })
                 .collect(),
+            watching,
+            history,
         }
+    }
+
+    // ── what was watched ──
+    fn history(&self) -> MutexGuard<'_, History> {
+        self.history.lock().expect("nothing panics while holding this")
+    }
+
+    pub fn watching(&self, apps: &[App]) -> Vec<Watching> {
+        let app = |host: &str| apps.iter().find(|a| a.url.as_deref().is_some_and(|url| same_site(url, host)));
+        let entry = |w: &crate::history::Watched| {
+            let on = match app(&w.host) {
+                Some(app) => app.name.clone(),
+                None => w.host.trim_start_matches("www.").into(),
+            };
+            Watching {
+                id: w.id.clone(),
+                title: if w.title.is_empty() { on.clone() } else { w.title.clone() },
+                detail: w.detail.clone(),
+                color: app(&w.host).and_then(|a| a.color.clone()),
+                picture: w.picture.clone(),
+                progress: w.progress,
+                on,
+            }
+        };
+        self.history().items.iter().take(15).map(entry).collect()
+    }
+
+    fn change_history(&self, change: impl FnOnce(&mut History) -> bool) -> Result<()> {
+        {
+            let mut history = self.history();
+            if !change(&mut history) {
+                return Ok(());
+            }
+            history.save().map_err(|e| {
+                eprintln!("hub: can't save the history: {e:#}");
+                anyhow!("The computer couldn't save that")
+            })?;
+        }
+        self.share_state();
+        Ok(())
+    }
+
+    /// Forgets one thing, or everything.
+    pub fn forget(&self, id: Option<&str>) -> Result<()> {
+        self.change_history(|history| {
+            history.items.retain(|w| id.is_some_and(|id| w.id != id));
+            true
+        })?;
+        self.redraw();
+        Ok(())
+    }
+
+    pub async fn resume(&self, id: &str) -> Result<()> {
+        let url = self.history().items.iter().find(|w| w.id == id).map(|w| w.url.clone());
+        self.visit(&url.context("That isn't in the list any more")?).await
+    }
+
+    /// The home screen shows the apps and what was watched.
+    fn redraw(&self) {
+        let _ = self.screens.send(json!({ "type": "apps" }).to_string());
     }
 
     // ── infrared boxes ──
@@ -254,7 +340,12 @@ impl Hub {
 
     // ── programs and pages ──
     async fn show(&self, url: &str) -> Result<()> {
-        let running = self.add_ons.send(json!({ "type": "go", "url": url }).to_string()).is_ok();
+        self.show_and_search(url, None).await
+    }
+
+    async fn show_and_search(&self, url: &str, search: Option<&str>) -> Result<()> {
+        let running =
+            self.add_ons.send(json!({ "type": "go", "url": url, "search": search }).to_string()).is_ok();
         run(&["open-tv", if running { "--front" } else { url }]).await
     }
 
@@ -268,6 +359,44 @@ impl Hub {
         // Both at once, so a slow switch doesn't hold up the page
         let (home, show) = tokio::join!(self.come_home(), self.show(url));
         home.and(show)
+    }
+
+    /// Looks for something in one of the apps.
+    pub async fn search(&self, app: &str, text: &str) -> Result<()> {
+        let apps = files::apps()?;
+        let app = apps.iter().find(|a| a.name == app).context("There is no such app")?;
+        let (url, typed) = app
+            .url
+            .as_deref()
+            .and_then(|url| search::address(url, text))
+            .with_context(|| format!("I don't know how to search {}", app.name))?;
+        let (home, show) = tokio::join!(self.come_home(), self.show_and_search(&url, typed.as_deref()));
+        home.and(show)
+    }
+
+    /// What the page on the TV has on it, for Claude.
+    pub async fn read_page(&self, find: Option<&str>) -> Result<serde_json::Value> {
+        let (answer, page) = oneshot::channel();
+        let id = {
+            let mut now = self.now();
+            now.reads += 1;
+            let id = now.reads;
+            now.reading.insert(id, answer);
+            id
+        };
+        let asked = self.tell_page(json!({ "type": "read", "id": id, "find": find }));
+        let page = match asked {
+            Ok(()) => tokio::time::timeout(Duration::from_secs(8), page).await,
+            Err(e) => {
+                self.now().reading.remove(&id);
+                return Err(e);
+            }
+        };
+        self.now().reading.remove(&id);
+        match page {
+            Ok(Ok(page)) if !page.is_null() => Ok(page),
+            _ => bail!("The page didn't answer. It may still be loading"),
+        }
     }
 
     pub async fn open(&self, name: &str) -> Result<()> {
@@ -293,7 +422,7 @@ impl Hub {
     pub fn save_apps(&self, apps: Vec<AppEdit>) -> Result<()> {
         files::save_apps(apps)?;
         self.share_state();
-        let _ = self.screens.send(json!({ "type": "apps" }).to_string());
+        self.redraw();
         Ok(())
     }
 
@@ -308,6 +437,64 @@ impl Hub {
         let key = text(&FromHub::Key { key: key.into() });
         self.remotes.send(key).ok().context("The remote's server isn't running")?;
         Ok(())
+    }
+
+    /// Plays or pauses. None does the other one.
+    fn play(&self, want: Option<bool>) {
+        if self.tell_page(json!({ "type": "play", "want": want })).is_err() {
+            let _ = self.press_key("play");
+        }
+    }
+
+    // ── saying things ──
+    /// Does what someone said, and answers with what that was.
+    async fn say(&self, said: &str) -> Result<String> {
+        Ok(match voice::understand(said, &self.status()) {
+            Does::Home => self.go_home().await.map(|()| "Home".into())?,
+            Does::Press(key, times) => {
+                for i in 0..times {
+                    if i > 0 {
+                        tokio::time::sleep(Duration::from_millis(200)).await;
+                    }
+                    self.press_key(key)?;
+                }
+                let name = key.replace('_', " ");
+                if times > 1 { format!("Pressed {name} {times} times") } else { format!("Pressed {name}") }
+            }
+            Does::Play(want) => {
+                self.play(want);
+                if want == Some(false) { "Pausing".into() } else { "Playing".into() }
+            }
+            Does::Scroll(by) => {
+                self.tell_page(json!({ "type": "glide", "by": by }))?;
+                "Scrolling".into()
+            }
+            Does::Open(name) => self.open(&name).await.map(|()| format!("Opening {name}"))?,
+            Does::Input(n) => self.set_input(n).await.map(|()| format!("Switching to input {n}"))?,
+            Does::Quick(name) => {
+                self.tell_page(json!({ "type": "quick", "name": name }))?;
+                name
+            }
+            Does::Button { device, button } => {
+                self.press_named(&device, &button).await.map(|()| format!("{device}: {button}"))?
+            }
+            Does::Search { app, text } => {
+                self.search(&app, &text).await.map(|()| format!("Searching {app} for {text}"))?
+            }
+            Does::Resume(id) => {
+                let title = self.status().watching.into_iter().find(|w| w.id == id).map(|w| w.title);
+                self.resume(&id).await.map(|()| format!("Opening {}", title.unwrap_or_default()))?
+            }
+            Does::Ask(question, choices) => {
+                self.answer(question, true, choices);
+                return Ok(String::new());
+            }
+            Does::Sorry(why) => bail!(why),
+        })
+    }
+
+    fn answer(&self, message: String, ok: bool, choices: Vec<Choice>) {
+        let _ = self.remotes.send(text(&FromHub::Heard { text: message, ok, choices }));
     }
 
     // ── messages ──
@@ -330,11 +517,26 @@ impl Hub {
             ToHub::Press { device, button } => {
                 self.start(async move { hub.press_named(&device, &button).await })
             }
-            ToHub::Play => {
-                if self.tell_page(json!({ "type": "play" })).is_err() {
-                    let _ = self.press_key("play");
-                }
+            ToHub::Play => self.play(None),
+            ToHub::Say { text } => {
+                tokio::spawn(async move {
+                    match hub.say(&text).await {
+                        Ok(done) if done.is_empty() => {} // asked a question instead
+                        Ok(done) => hub.answer(done, true, vec![]),
+                        Err(e) => hub.answer(e.to_string(), false, vec![]),
+                    }
+                });
             }
+            ToHub::Resume { id } => self.start(async move { hub.resume(&id).await }),
+            ToHub::Forget { id } => self.start(async move { hub.forget(id.as_deref()) }),
+            ToHub::History { on } => self.start(async move {
+                hub.change_history(|history| {
+                    *history = History { on, items: vec![] };
+                    true
+                })?;
+                hub.redraw();
+                Ok(())
+            }),
             ToHub::Text { text } => {
                 let _ = self.tell_page(json!({ "type": "text", "text": text }));
             }
@@ -368,6 +570,18 @@ impl Hub {
             }
             FromTv::Unplayed => {
                 let _ = self.press_key("play");
+            }
+            FromTv::Watching(video) => {
+                let _ = self.change_history(|history| history.saw(video)); // it says so itself
+            }
+            FromTv::Resume { id } => {
+                let hub = self.clone();
+                self.start(async move { hub.resume(&id).await });
+            }
+            FromTv::Read { id, page } => {
+                if let Some(answer) = self.now().reading.remove(&id) {
+                    let _ = answer.send(page);
+                }
             }
         }
     }

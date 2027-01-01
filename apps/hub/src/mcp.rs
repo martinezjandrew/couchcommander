@@ -89,6 +89,25 @@ impl Key {
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct Look {
+    /// A CSS selector, or words on the page. Adds the HTML of the first five that match.
+    find: Option<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct Entry {
+    /// From watching in status.
+    id: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct Query {
+    /// Exactly as in status.
+    app: String,
+    text: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct Keys {
     /// Up to 20, pressed in this order.
     keys: Vec<Key>,
@@ -172,6 +191,27 @@ impl Tv {
             }
             Err(e) => CallToolResult::error(vec![ContentBlock::text(e.to_string())]),
         }
+    }
+
+    #[tool(
+        description = "What is on the website the TV shows: its headings, what can be pressed, what is \
+                       highlighted, the video, and how Continue watching understood its title. For finding out \
+                       why a site doesn't work well, and for fixing its entry in skins.js",
+        annotations(read_only_hint = true)
+    )]
+    async fn read_page(&self, Parameters(Look { find }): Parameters<Look>) -> Answer {
+        let page = self.0.read_page(find.as_deref()).await.map_err(|e| e.to_string())?;
+        serde_json::to_string_pretty(&page).map_err(|e| e.to_string())
+    }
+
+    #[tool(description = "Go on with something in watching")]
+    async fn keep_watching(&self, Parameters(Entry { id }): Parameters<Entry>) -> Answer {
+        done(self.0.resume(&id).await, "Opening it")
+    }
+
+    #[tool(description = "Search one of the apps and show the results on the TV")]
+    async fn search(&self, Parameters(Query { app, text }): Parameters<Query>) -> Answer {
+        done(self.0.search(&app, &text).await, format!("Searching {app}"))
     }
 
     #[tool(description = "Go to the home screen")]

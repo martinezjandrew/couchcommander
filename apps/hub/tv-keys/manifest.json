@@ -1,13 +1,13 @@
 {
   "manifest_version": 2,
   "name": "TV keys",
-  "version": "1.1",
+  "version": "1.2",
   "description": "Use websites with only arrow keys, OK and Back.",
   "browser_specific_settings": { "gecko": { "id": "tv-keys@homelab", "strict_min_version": "128.0" } },
   "permissions": ["tabs", "<all_urls>"],
   "background": { "scripts": ["skins.js", "background.js"] },
   "content_scripts": [{
     "matches": ["<all_urls>"], "all_frames": true, "match_about_blank": true,
-    "run_at": "document_start", "js": ["skins.js", "tv-keys.js"]
+    "run_at": "document_start", "js": ["skins.js", "watching.js", "tv-keys.js"]
   }]
 }

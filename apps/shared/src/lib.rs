@@ -16,6 +16,22 @@ pub enum ToHub {
     Home,
     /// Play or pause whatever the TV is playing.
     Play,
+    /// Something a person said or typed, such as "open Netflix".
+    Say {
+        text: String,
+    },
+    /// Go on with something in State's `watching`.
+    Resume {
+        id: String,
+    },
+    /// Forget one of them, or all.
+    Forget {
+        id: Option<String>,
+    },
+    /// Whether to remember what gets watched. Off forgets it all.
+    History {
+        on: bool,
+    },
     Open {
         app: String,
     },
@@ -79,6 +95,19 @@ pub enum FromHub {
         text: String,
         bad: bool,
     },
+    /// What came of Say. With choices it's a question.
+    Heard {
+        text: String,
+        ok: bool,
+        choices: Vec<Choice>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Choice {
+    pub label: String,
+    /// What to Say to choose it.
+    pub say: String,
 }
 
 /// Everything a remote needs to draw itself.
@@ -97,6 +126,26 @@ pub struct State {
     pub apps: Vec<AppButton>,
     pub inputs: Vec<Input>,
     pub devices: Vec<Device>,
+    /// Unfinished things, the last one first.
+    #[serde(default)]
+    pub watching: Vec<Watching>,
+    /// Whether it remembers what gets watched.
+    #[serde(default)]
+    pub history: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Watching {
+    pub id: String,
+    pub title: String,
+    /// The episode or the channel, if it has one.
+    pub detail: String,
+    /// The app it is in.
+    pub on: String,
+    pub color: Option<String>,
+    pub picture: Option<String>,
+    /// From 0 to 1.
+    pub progress: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -11,8 +11,11 @@
 
 mod devices;
 mod files;
+mod history;
 mod hub;
 mod mcp;
+mod search;
+mod voice;
 
 use std::{net::Ipv4Addr, sync::Arc};
 
@@ -66,9 +69,9 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-async fn data() -> Response {
+async fn data(State(hub): State<Arc<Hub>>) -> Response {
     Json(match files::apps() {
-        Ok(apps) => json!({ "apps": apps }),
+        Ok(apps) => json!({ "apps": apps, "watching": hub.watching(&apps) }),
         Err(e) => json!({ "error": e.to_string() }),
     })
     .into_response()

@@ -3,6 +3,8 @@
 const HUB = 'http://localhost:8090';
 let hub, code = null, boxes = 0, editing = null;
 const quick = new Map();     // tab → frame → buttons that page offers
+const visited = new Map();   // tab → its last two addresses
+let search = null;           // what to type into the search box of the next page
 
 const say = (m) => hub?.readyState === 1 && hub.send(JSON.stringify(m));
 const current = async () => (await browser.tabs.query({ active: true, lastFocusedWindow: true }))[0]
@@ -33,16 +35,35 @@ async function fit(tab) {
   if (Math.abs(zoom - was) > .03) await browser.tabs.setZoom(tab.id, zoom);
 }
 
+/* The address of a video without what sites add to follow you around. */
+function videoAt(address) {
+  const url = new URL(address), skin = skinFor(url.hostname, url.pathname);
+  if (skin && !skin.hash) url.hash = '';
+  if (skin) for (const key of [...url.searchParams.keys()]) if (!skin.keep?.includes(key)) url.searchParams.delete(key);
+  return { id: url.href, url, skin };
+}
+function watching(m, tab) {
+  const { id, url, skin } = videoAt(tab.url);
+  if (skin?.time) url.searchParams.set(skin.time, `${Math.max(0, Math.round(m.position) - 5)}s`);
+  const [before] = (visited.get(tab.id) || []).filter((address) => videoAt(address).id !== id).slice(-1);
+  say({ ...m, id, url: url.href, host: url.hostname,
+    series: !skin?.single && !!m.detail, before: before && new URL(before).hostname === url.hostname ? before : null });
+}
+
 const does = {
-  async go({ url }) {
+  async go({ url, search: text }) {
+    search = text || null;
     const tab = await current();
     if (tab) await browser.tabs.update(tab.id, { url, active: true });
     else await browser.tabs.create({ url });
     const win = await browser.windows.getLastFocused();
     browser.windows.update(win.id, { focused: true });
   },
-  async play() {
-    if (!await toPage({ type: 'play' }, 0)) say({ type: 'unplayed' });
+  async play({ want }) {
+    if (!await toPage({ type: 'play', want }, 0)) say({ type: 'unplayed' });
+  },
+  async read({ id, find }) {
+    say({ type: 'read', id, page: await toPage({ type: 'read', find }, 0) || null });
   },
   text({ text }) { if (editing) browser.tabs.sendMessage(editing.tab, { type: 'text', text }, { frameId: editing.frame }); },
   glide({ by }) { toPage({ type: 'glide', by }, 0); },
@@ -66,6 +87,12 @@ browser.runtime.onMessage.addListener(async (m, { tab, frameId }) => {
     if ((await browser.tabs.query({ windowId: tab.windowId })).length > 1) browser.tabs.remove(tab.id);
   } else if (m === 'code?') {
     return code;
+  } else if (m === 'search?') {
+    const text = search;
+    search = null;
+    return text;
+  } else if (m.type === 'watching') {
+    watching(m, tab);
   } else if (m.type === 'quick') {
     if (!quick.has(tab.id)) quick.set(tab.id, new Map());
     quick.get(tab.id).set(frameId, m.names);
@@ -77,9 +104,10 @@ browser.runtime.onMessage.addListener(async (m, { tab, frameId }) => {
   }
 });
 browser.tabs.onActivated.addListener(report);
-browser.tabs.onRemoved.addListener((id) => { quick.delete(id); report(); });
+browser.tabs.onRemoved.addListener((id) => { quick.delete(id); visited.delete(id); report(); });
 browser.tabs.onUpdated.addListener((id, change, tab) => {
   if (change.status === 'loading') quick.delete(id);
+  if (change.url) visited.set(id, [...visited.get(id) || [], change.url].slice(-2));
   if (change.url || change.status) fit(tab).catch(() => {});
   if (change.status === 'loading' && editing?.tab === id) editing = null;
   if (change.url || change.title || change.status === 'loading') report();

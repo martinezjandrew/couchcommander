@@ -62,7 +62,7 @@ fn admin() -> String {
     "admin".into()
 }
 
-fn path(variable: &str, name: &str) -> PathBuf {
+pub fn path(variable: &str, name: &str) -> PathBuf {
     env::var_os(variable).map(PathBuf::from).unwrap_or_else(|| {
         PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(".config/couchcommander").join(name)
     })
