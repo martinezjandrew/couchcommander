@@ -84,9 +84,9 @@ watch elsewhere. The list stays on the computer, in
 `~/.config/couchcommander/history.json`. Turn it off, which also clears it, under Edit
 on the phone.
 
-## Say something
+## Talk to it
 
-Tap "Say something" on the phone, then the microphone on its keyboard:
+Tap the microphone on the remote, then the one on the phone's keyboard:
 
 | Say | It does |
 |---|---|

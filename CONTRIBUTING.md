@@ -33,7 +33,7 @@ in [the add-on's README](apps/hub/tv-keys/README.md).
 
 ## What people say
 
-When "Say something" gets a phrase wrong, add it to the tests at the end of
+When the TV gets a phrase wrong, add it to the tests at the end of
 `apps/hub/src/voice.rs`, then make it pass.
 
 ## Couch OS

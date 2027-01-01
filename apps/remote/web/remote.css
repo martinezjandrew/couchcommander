@@ -69,8 +69,7 @@ header div{min-width:0}
 #choices{flex-wrap:wrap}
 #choices:empty{display:none!important}
 #choices button{min-height:46px;background:var(--key2)}
-#talk{flex:1.7!important;color:var(--text)}
-#talk svg{width:19px;height:19px}
+#talk{flex:0 0 64px;color:var(--text)}
 .toggles button{padding:0 8px;white-space:nowrap}
 #unfinished{list-style:none;padding:0;display:grid;gap:8px}
 #unfinished li{display:grid;grid-template-columns:1fr 52px;gap:6px}
