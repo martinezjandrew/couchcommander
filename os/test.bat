@@ -39,7 +39,7 @@ echo   Your phone:  http://%IP%:8800
 echo.
 echo Close this window or press Ctrl+C to stop it.
 echo.
-powershell -NoProfile -Command "docker run --rm --init --name couchcommander-os %KVM% -e COUCH_URL=http://%IP%:8800 -p 127.0.0.1:6081:6081 -p 127.0.0.1:2222:2222 -p 8800:8800 -v couchcommander-nix:/nix -v \"%ROOT%:/src\" nixos/nix sh /src/os/test.sh 2>&1 | ForEach-Object { \"$_\" } | Tee-Object -Append -FilePath test-log.txt"
+powershell -NoProfile -Command "docker run --rm --init --name couchcommander-os --cap-add DAC_READ_SEARCH %KVM% -e COUCH_URL=http://%IP%:8800 -p 127.0.0.1:6081:6081 -p 127.0.0.1:2222:2222 -p 8800:8800 -v couchcommander-nix:/nix -v \"%ROOT%:/src\" nixos/nix sh /src/os/test.sh 2>&1 | ForEach-Object { \"$_\" } | Tee-Object -Append -FilePath test-log.txt"
 docker rm -f couchcommander-os >nul 2>&1
 echo.
 echo Stopped. If something went wrong, tell Claude: it can read test-log.txt by itself.
